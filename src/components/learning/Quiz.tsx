@@ -81,7 +81,7 @@ export default function Quiz({ section }: { section: string }) {
   const [finished, setFinished] = useState(false);
 
   useEffect(() => {
-    fetch(`${import.meta.env.BASE_URL}data/quiz/${section}.json`)
+    fetch(`${import.meta.env.BASE_URL.replace(/\/$/, '')}/data/quiz/${section}.json`)
       .then((r) => r.json())
       .then((data: QuizQuestion[] | QuizPayload) => {
         setQuestions(Array.isArray(data) ? data : data.questions);
