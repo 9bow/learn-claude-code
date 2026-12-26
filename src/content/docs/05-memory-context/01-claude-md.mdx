@@ -1,170 +1,68 @@
 ---
-title: "CLAUDE.md 메모리 시스템"
-description: "Claude Code의 4계층 메모리 시스템과 파일 탐색 알고리즘을 이해합니다."
+title: "CLAUDE.md와 프로젝트 지시"
+description: "프로젝트 지시의 범위와 로딩을 설정 우선순위와 구분할 수 있다"
 sidebar:
   order: 1
 learning_objectives:
-  - "CLAUDE.md의 4계층 계층 구조와 각 계층의 역할을 설명할 수 있다"
-  - "파일시스템 탐색 알고리즘과 로딩 우선순위를 이해한다"
-  - "팀 공유 규칙과 개인 재정의를 적절히 구분하여 설정할 수 있다"
+  - "프로젝트 지시의 범위와 로딩을 설정 우선순위와 구분할 수 있다"
+  - "CLAUDE.md·AGENTS.md·규칙 파일을 일관되게 작성할 수 있다"
 estimated_minutes: 25
 references:
-  - title: "Claude Code 메모리 시스템"
-    url: "https://docs.anthropic.com/ko/docs/claude-code/memory"
+  - title: "memory"
+    url: "https://code.claude.com/docs/en/memory"
+    accessed: "2026-12-26"
+  - title: "permissions"
+    url: "https://code.claude.com/docs/en/permissions"
+    accessed: "2026-12-26"
 ---
 
-import { Aside } from '@astrojs/starlight/components';
+## 지속 지시와 보안 정책
 
-Claude Code는 **CLAUDE.md** 파일을 통해 지속적인 컨텍스트를 유지합니다. 매 대화마다 같은 규칙을 반복 설명할 필요 없이, 파일에 한 번 작성해두면 Claude가 자동으로 읽고 따릅니다. 이 시스템은 4계층 계층 구조로 설계되어 전역 설정부터 개인 설정까지 세밀하게 제어할 수 있습니다.
+`CLAUDE.md`는 프로젝트의 빌드 명령, 파일 구조, 코딩 관례를 전달하는 Markdown 지시 파일이다. 모델이 참고하는 컨텍스트이며 권한 규칙처럼 강제 집행되지 않는다. 충돌하는 지시를 설정의 자동 덮어쓰기처럼 해석하지 않는다.
 
-## 4계층 메모리 계층 구조
+| 범위 | 예시 위치 | 내용 |
+| --- | --- | --- |
+| 조직 | OS별 관리 디렉터리의 `CLAUDE.md` | 조직 공통 지시 |
+| 사용자 | `~/.claude/CLAUDE.md`, `~/.claude/rules/` | 개인 공통 관례 |
+| 프로젝트 | `CLAUDE.md` 또는 `.claude/CLAUDE.md` | 팀 공통 기준 |
+| 로컬 | `CLAUDE.local.md` | 개인 프로젝트 설정 |
 
-| 레벨 | 위치 | 범위 | 용도 |
-|------|------|------|------|
-| **Level 1** Managed Memory | `/etc/claude-code/CLAUDE.md` | 시스템 전체 | 관리자 설정, 재정의 불가 |
-| **Level 2** User Memory | `~/.claude/CLAUDE.md`, `~/.claude/rules/*.md` | 개인 전역 | 개인 코드 스타일, 언어 설정 |
-| **Level 3** Project Memory | `CLAUDE.md`, `.claude/CLAUDE.md`, `.claude/rules/*.md` | 프로젝트 전체 | 팀 공유 규칙, VCS 커밋 |
-| **Level 4** Local Memory | `CLAUDE.local.md` | 개인 프로젝트별 | 개인 프로젝트별 재정의 |
+조직 지시의 위치는 OS별로 다르다. `CLAUDE.local.md`를 직접 만들면 Git 제외 상태를 확인한다. 어떤 지시 파일에도 비밀 키를 넣지 않는다.
 
-### Level 1: Managed Memory
+## 로딩과 충돌
 
+작업 디렉터리의 상위 지시는 시작 시 로드되고, 하위 디렉터리의 지시는 해당 파일을 읽을 때 필요에 따라 로드된다. 사용자 규칙과 프로젝트 규칙은 함께 컨텍스트에 들어간다. 서로 모순되면 모델의 선택에 맡기기보다 지시를 정리한다.
+
+```text
+상위·프로젝트 공통 지시 → 세션 시작
+하위 디렉터리 지시      → 그 영역의 파일을 읽을 때
+경로별 rules           → 일치하는 파일 작업 시
 ```
-/etc/claude-code/CLAUDE.md
-```
 
-시스템 관리자가 설정하는 최상위 계층입니다. 기업 환경에서 보안 정책, 금지 작업 목록, 표준 도구 사용 규칙을 강제할 때 사용합니다. **이 파일의 내용은 다른 계층에서 재정의할 수 없습니다.**
+`/context`에서 실제로 로드한 지시를 확인하고 `/memory`에서 위치와 내용을 관리한다. 파일이 존재한다는 사실만으로 현재 컨텍스트에 전부 포함된 것은 아니다.
+
+## AGENTS.md 지원
+
+v2.1.277 이상에서 직접 읽기를 지원하는 세션이라면, 작업 디렉터리와 그 상위에 `CLAUDE.md`, `.claude/CLAUDE.md`, `CLAUDE.local.md`가 없을 때 기본적으로 저장소의 `AGENTS.md`를 읽는다. 이 중 하나라도 있으면 기본적으로 Claude 전용 지시를 읽는다. 사용자 홈의 `~/.claude/CLAUDE.md`는 이 판단에서 제외된다.
+
+공통 규칙이 필요하면 프로젝트의 `CLAUDE.md`에 `@AGENTS.md`를 적어 가져오거나 프로젝트 지시 설정에서 두 종류를 모두 읽도록 선택한다. 새 세션에서 `/memory`로 실제 로드된 파일을 확인한다. 두 파일에 같은 내용을 복사하면 규칙이 엇갈리기 쉽다.
+
+## 작은 지시 예시
 
 ```markdown
-# 회사 보안 정책
-- 프로덕션 데이터베이스 직접 접근 금지
-- 비밀번호를 코드에 하드코딩하지 말 것
-- 모든 외부 API 호출은 팀 리뷰 필요
+# 프로젝트 작업 기준
+- 패키지 관리자: pnpm
+- 검증: pnpm test와 pnpm build
+- 구현: 요청과 관련된 파일만 수정
+- 완료 보고: 실제 실행한 검사와 남은 실패를 포함
 ```
 
-### Level 2: User Memory
+공식 문서는 `CLAUDE.md` 파일당 200줄 미만을 목표로 권장한다. 40,000자를 보편적인 공식 한도로 사용하지 않는다. 주제별 rules는 읽기 좋게 나누되, 모든 파일을 무조건 import하면 컨텍스트 비용은 줄지 않는다.
 
-```
-~/.claude/CLAUDE.md
-~/.claude/rules/*.md
-```
+## 점검 연습
 
-개인 전역 설정입니다. 모든 프로젝트에서 공통으로 적용되는 개인 선호도를 설정합니다.
+빌드 명령 하나를 고의로 오래된 값으로 적고 `/doctor prompt-audit`로 확인해 본다. 이 명령은 v2.1.283 이상에서 지시·스킬 등의 오래되거나 충돌하는 항목을 검토한다. 수정안 적용 전 실제 명령과 파일을 확인한다. 분석 결과가 권한 정책을 대신하는 것은 아니다.
 
-```markdown
-# 내 코딩 설정
-- 언어: 한국어로 응답
-- 들여쓰기: 2칸 스페이스
-- Git 커밋 형식: conventional commits
-- 항상 타입 안전성 확인
-```
+## 실습과 검토 기준
 
-`~/.claude/rules/` 디렉토리의 파일들은 주제별로 분리할 수 있습니다.
-
-```
-~/.claude/rules/
-  git-workflow.md
-  coding-style.md
-  testing.md
-```
-
-### Level 3: Project Memory
-
-```
-CLAUDE.md                  (프로젝트 루트)
-.claude/CLAUDE.md
-.claude/rules/*.md
-```
-
-팀이 공유하는 프로젝트별 규칙입니다. VCS(Git)에 커밋하여 팀 전체에 배포합니다.
-
-```markdown
-# 프로젝트 규칙
-
-## 아키텍처
-- 모든 API는 /src/api/ 디렉토리에 위치
-- 데이터베이스 쿼리는 repository 패턴 사용
-
-## 테스트
-- 모든 새 기능에 단위 테스트 필수
-- E2E 테스트는 Playwright 사용
-
-## 배포
-- main 브랜치는 항상 배포 가능 상태 유지
-```
-
-### Level 4: Local Memory
-
-```
-CLAUDE.local.md
-```
-
-개인적인 프로젝트별 재정의입니다. 팀 설정을 유지하면서 개인 워크플로우를 추가합니다. `.gitignore`에 추가하여 팀과 공유되지 않게 합니다.
-
-```markdown
-# 개인 설정 (공유하지 않음)
-- 내 개발 서버: http://localhost:3001
-- 테스트 DB: postgresql://localhost/myapp_dev
-- 스테이징 배포 전 항상 내 포크에 먼저 푸시
-```
-
-```bash
-# .gitignore에 추가
-echo "CLAUDE.local.md" >> .gitignore
-```
-
-## 파일 탐색 알고리즘
-
-Claude Code는 세션 시작 시 CLAUDE.md 파일을 다음 순서로 탐색합니다.
-
-```
-1. 현재 작업 디렉토리(CWD)에서 시작
-2. 파일시스템 루트(/)를 향해 상향 탐색
-3. 각 디렉토리에서 CLAUDE.md, .claude/CLAUDE.md 확인
-4. 발견된 모든 파일을 수집
-```
-
-**로딩 순서: 하위 파일이 먼저 로드됩니다.**
-
-```
-/                     ← 마지막 로드
-├── etc/claude-code/CLAUDE.md
-└── home/user/
-    ├── .claude/CLAUDE.md
-    └── projects/myapp/
-        ├── CLAUDE.md         ← 먼저 로드 (더 구체적)
-        └── .claude/CLAUDE.md
-```
-
-하위 파일이 먼저 로드되므로 더 구체적인 규칙이 상위 규칙보다 우선 적용됩니다. 단, Level 1(Managed Memory)은 항상 최우선입니다.
-
-<Aside type="tip">
-현재 세션에 로드된 메모리 파일 목록을 확인하려면 `/memory` 명령어를 사용하세요. 어떤 파일이 활성화되어 있는지 확인할 수 있습니다.
-</Aside>
-
-## 최대 권장 크기
-
-CLAUDE.md 파일의 최대 권장 크기는 **40,000자** 입니다. 이 한도를 초과하면 컨텍스트 윈도우를 과도하게 소비하고 응답 품질이 저하될 수 있습니다.
-
-효율적인 작성 팁:
-- 중복 제거: 여러 파일에 같은 내용 반복 금지
-- 핵심만 유지: Claude가 이미 아는 일반적인 내용 제외
-- 분리 저장: `rules/*.md`로 주제별 분리하여 가독성 향상
-- `@include` 활용: 큰 문서를 여러 파일로 분리 후 참조
-
-## 계층별 작성 가이드
-
-실제로 어떤 내용을 어느 계층에 작성해야 할지 판단 기준입니다.
-
-```
-Q: 모든 프로젝트에 적용되는 내용인가?
-→ Yes: User Memory (~/.claude/CLAUDE.md)
-
-Q: 팀과 공유해야 하는 내용인가?
-→ Yes: Project Memory (CLAUDE.md 커밋)
-
-Q: 개인적인 프로젝트별 설정인가?
-→ Yes: Local Memory (CLAUDE.local.md, gitignore)
-
-Q: 회사 전체에 강제해야 하는 정책인가?
-→ Yes: Managed Memory (/etc/claude-code/CLAUDE.md)
-```
+실제 프로젝트 지시에서 테스트 명령과 스타일 규칙을 각각 하나씩 골라 파일에 적으세요. 새 세션에서 적용 출처를 확인하고 요청한 결과가 규칙을 따르는지 비교합니다. 원문 파일을 길게 붙이는 대신 중요한 명령과 경로만 유지합니다. 정책이 반드시 집행되어야 하는 경우에는 지시 파일 외에 권한 규칙이나 테스트가 필요한지 검토하세요.

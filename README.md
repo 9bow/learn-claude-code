@@ -13,19 +13,19 @@ Claude Code의 공개 문서와 CLI를 기준으로 도구 시스템, 에이전�
 - 10개 섹션
 - 50개 학습 챕터 + 홈 문서 1개
 - 10개 섹션별 퀴즈 JSON 데이터
-- Astro 6 + Starlight + React 기반
+- Astro 7 + Starlight + React 기반
 
 ## 커리큘럼
 
-1. 핵심 아키텍처: overview, boot sequence, agentic loop, query engine, state management
+1. 핵심 아키텍처: 공개 기능 경계, 설치·시작, 에이전트 루프, 스트리밍·예산, 대화·파일 상태
 2. 도구 시스템: tool architecture, file tools, bash, search, web, extension
-3. 에이전트 지능: subagent, multi-agent, coordinator mode, worktree isolation, prompts
+3. 에이전트 지능: subagent, multi-agent, 작업 조율, worktree isolation, prompts
 4. 권한과 보안: permission architecture, rules, bash security, sandbox safety
-5. 메모리와 컨텍스트: `CLAUDE.md`, context assembly, compaction, include rules, auto memory
-6. 인터페이스와 UI: Ink renderer, interactive modes, commands, notifications, theme/keybindings
+5. 메모리와 컨텍스트: `CLAUDE.md`, context assembly, compaction, 파일 가져오기·규칙, auto memory
+6. 인터페이스와 UI: 터미널 UI, interactive modes, commands, notifications, theme/keybindings
 7. 인프라스트럭처: config, hooks, skills, sessions, plugins, error handling
-8. 연결성과 확장: MCP overview/config, OAuth, Git integration, bridge/remote
-9. SDK와 프로그래매틱 사용: SDK architecture, control protocol, TypeScript API, IDE/CI/CD
+8. 연결성과 확장: MCP overview/config, OAuth, Git integration, 원격 제어·세션 예약·클라우드 예약 작업
+9. SDK와 프로그래매틱 사용: SDK 아키텍처, 승인과 세션 제어, TypeScript API, IDE/CI/CD
 10. 공개 기능과 전체 조망: 모델 선택, agent teams, Plan mode, 공식 진입점, 운영 원칙
 
 ## 로컬 개발
@@ -58,3 +58,7 @@ pnpm build
 - 공통 학습 컴포넌트: `src/components/learning/`
 - 스타일: `src/styles/`
 - 사이트 설정: `astro.config.mjs`
+
+## 최신성 점검
+
+2026-10-05 공식 문서와 terms.kr 용어집 기준으로 전체 50개 챕터·10개 퀴즈를 점검했습니다. 챕터별 근거와 검증 결과는 [콘텐츠 감사 기록](docs/content-audit-2026-10-05.md)을 참조하세요.

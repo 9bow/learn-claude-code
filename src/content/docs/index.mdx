@@ -19,19 +19,19 @@ import { LinkCard, CardGrid } from '@astrojs/starlight/components';
 
 ## 커리큘럼 개요
 
-이 사이트는 2026년 8월 28일 기준 Anthropic의 공개 Claude Code 문서를 우선합니다. UI, CLI 플래그, 실험 기능의 상태는 변경될 수 있으므로, 운영에 적용할 때는 각 챕터의 공식 문서 링크와 현재 설치 버전을 함께 확인하세요. 공개 근거가 없는 내부 이름·환경 변수·패키지는 사용법으로 다루지 않습니다.
+이 사이트는 2026년 12월 26일 기준 Anthropic의 공개 Claude Code 문서를 우선합니다. UI, CLI 플래그, 실험 기능의 상태는 변경될 수 있으므로, 운영에 적용할 때는 각 챕터의 공식 문서 링크와 현재 설치 버전을 함께 확인하세요. 공개 근거가 없는 내부 이름·환경 변수·패키지는 사용법으로 다루지 않습니다.
 
 <CardGrid>
-  <LinkCard title="01. 핵심 아키텍처 (~150분)" href="/learn-claude-code/01-core-architecture/01-overview/" description="부팅 시퀀스, 에이전틱 루프, 쿼리 엔진, 상태 관리 등 Claude Code의 핵심 동작 원리를 학습합니다." />
-  <LinkCard title="02. 도구 시스템 (~180분)" href="/learn-claude-code/02-tool-system/01-tool-architecture/" description="파일, Bash, 검색, 웹 도구의 구현과 확장 메커니즘을 분석합니다." />
-  <LinkCard title="03. 에이전트 지능 (~150분)" href="/learn-claude-code/03-agent-intelligence/01-agent-overview/" description="서브에이전트, 에이전트 팀, 워크트리 격리 등 오케스트레이션을 탐구합니다." />
-  <LinkCard title="04. 권한과 보안 (~120분)" href="/learn-claude-code/04-permissions-security/01-permission-architecture/" description="권한 모드, 규칙 매칭, Bash 보안, 샌드박스 등 안전장치를 이해합니다." />
-  <LinkCard title="05. 메모리와 컨텍스트 (~150분)" href="/learn-claude-code/05-memory-context/01-claude-md/" description="CLAUDE.md, 자동 메모리, 컨텍스트 어셈블리와 컴팩션을 분석합니다." />
-  <LinkCard title="06. 인터페이스와 UI (~130분)" href="/learn-claude-code/06-interface-ui/01-ink-renderer/" description="Ink 렌더러, 대화형/비대화형 모드, 명령어, 테마와 키바인딩을 학습합니다." />
-  <LinkCard title="07. 인프라스트럭처 (~170분)" href="/learn-claude-code/07-infrastructure/01-settings/" description="설정, 훅, 스킬, 세션 관리, 플러그인과 오류 처리를 탐구합니다." />
-  <LinkCard title="08. 연결성과 확장 (~140분)" href="/learn-claude-code/08-connectivity/01-mcp-overview/" description="MCP 통합, OAuth 인증, Git 통합, 브릿지 시스템을 분석합니다." />
-  <LinkCard title="09. SDK와 프로그래매틱 사용 (~120분)" href="/learn-claude-code/09-sdk-programmatic/01-sdk-architecture/" description="Agent SDK 아키텍처, 제어 프로토콜, TypeScript API, IDE/CI/CD 통합을 학습합니다." />
-  <LinkCard title="10. 공개 기능과 전체 조망 (~130분)" href="/learn-claude-code/10-unreleased-bigpicture/01-model-system/" description="agent teams, Plan mode, 공식 진입점과 안전한 운영 원칙을 연결합니다." />
+  <LinkCard title="01. 핵심 아키텍처 (~125분)" href="/learn-claude-code/01-core-architecture/01-overview/" description="설치·시작, 에이전트 루프, 스트리밍·예산, 대화·파일 상태 등 Claude Code의 핵심 동작 원리를 학습합니다." />
+  <LinkCard title="02. 도구 시스템 (~150분)" href="/learn-claude-code/02-tool-system/01-tool-architecture/" description="파일, Bash, 검색, 웹 도구의 공개 동작과 MCP·SDK 확장을 실습합니다." />
+  <LinkCard title="03. 에이전트 지능 (~125분)" href="/learn-claude-code/03-agent-intelligence/01-agent-overview/" description="서브에이전트, 에이전트 팀, 워크트리 격리 등 오케스트레이션을 탐구합니다." />
+  <LinkCard title="04. 권한과 보안 (~100분)" href="/learn-claude-code/04-permissions-security/01-permission-architecture/" description="권한 모드, 규칙 매칭, Bash 보안, 샌드박스 등 안전장치를 이해합니다." />
+  <LinkCard title="05. 메모리와 컨텍스트 (~120분)" href="/learn-claude-code/05-memory-context/01-claude-md/" description="CLAUDE.md, 자동 메모리, 컨텍스트 어셈블리와 컴팩션을 분석합니다." />
+  <LinkCard title="06. 인터페이스와 UI (~125분)" href="/learn-claude-code/06-interface-ui/01-ink-renderer/" description="터미널 UI, 대화형/비대화형 모드, 명령어, 테마와 키바인딩을 학습합니다." />
+  <LinkCard title="07. 인프라스트럭처 (~150분)" href="/learn-claude-code/07-infrastructure/01-settings/" description="설정, 훅, 스킬, 세션 관리, 플러그인과 모드 확장, 오류 처리를 탐구합니다." />
+  <LinkCard title="08. 연결성과 확장 (~125분)" href="/learn-claude-code/08-connectivity/01-mcp-overview/" description="MCP 통합, OAuth 인증, Git 통합, 원격 제어와 예약 실행을 분석합니다." />
+  <LinkCard title="09. SDK와 프로그래매틱 사용 (~110분)" href="/learn-claude-code/09-sdk-programmatic/01-sdk-architecture/" description="Agent SDK 아키텍처, 승인·세션 제어, TypeScript API, IDE/CI/CD 통합을 학습합니다." />
+  <LinkCard title="10. 공개 기능과 전체 조망 (~120분)" href="/learn-claude-code/10-unreleased-bigpicture/01-model-system/" description="agent teams, Plan mode, 공식 진입점과 안전한 운영 원칙을 연결합니다." />
 </CardGrid>
 
 ## 학습 가이드

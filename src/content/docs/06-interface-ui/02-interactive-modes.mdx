@@ -1,175 +1,77 @@
 ---
-title: "대화형 vs 비대화형 모드"
-description: "Claude Code의 두 가지 실행 모드와 출력 형식을 비교하고 적절한 용도를 이해합니다."
+title: "대화형·비대화형 실행"
+description: "명시적인 print 모드로 파이프라인을 구성할 수 있다"
 sidebar:
   order: 2
 learning_objectives:
-  - "대화형(REPL) 모드와 비대화형(Print) 모드의 차이를 설명할 수 있다"
-  - "세 가지 출력 형식(text, json, stream-json)의 용도를 구분할 수 있다"
-  - "환경 변수로 모드를 제어하는 방법을 안다"
-estimated_minutes: 20
+  - "명시적인 print 모드로 파이프라인을 구성할 수 있다"
+  - "JSON 결과와 부분 스트림 이벤트를 정확하게 처리할 수 있다"
+estimated_minutes: 25
 references:
-  - title: "Claude Code CLI 레퍼런스"
-    url: "https://docs.anthropic.com/ko/docs/claude-code/cli-reference"
+  - title: "headless"
+    url: "https://code.claude.com/docs/en/headless"
+    accessed: "2026-12-26"
+  - title: "cli-reference"
+    url: "https://code.claude.com/docs/en/cli-reference"
+    accessed: "2026-12-26"
+  - title: "permissions"
+    url: "https://code.claude.com/docs/en/permissions"
+    accessed: "2026-12-26"
 ---
 
-import { Aside } from '@astrojs/starlight/components';
-
-Claude Code는 두 가지 근본적으로 다른 실행 모드를 지원합니다. 사람이 직접 상호작용하는 **대화형 모드** 와, 스크립트나 파이프라인에서 자동화된 입력을 처리하는 **비대화형 모드** 입니다.
-
-## 대화형(REPL) 모드
-
-터미널에서 `claude`만 입력하면 대화형 모드로 진입합니다.
+## 실행 목적에 따라 선택하기
 
 ```bash
 claude
+claude -p "현재 프로젝트를 설명해 주세요."
+cat README.md | claude -p "입력 문서를 요약해 주세요."
 ```
 
-### 특징
+대화형 실행은 사용자와 계속 작업하고, `-p` 또는 `--print`는 단발 요청을 처리한 뒤 종료한다. stdin 파이핑만으로 비대화형 실행을 추정하지 않고 자동화 예제에는 `-p`를 명시한다. 비대화형도 여러 모델 턴과 도구 호출을 수행할 수 있다.
 
-- **React/Ink 터미널 UI** 활성화 — 풍부한 시각적 인터페이스
-- **스트리밍 출력** — 응답이 실시간으로 표시됨
-- **도구 확인 다이얼로그** — 위험한 작업 전 승인 요청
-- **스피너 애니메이션** — 처리 중 시각적 피드백
-- **히스토리 유지** — 대화 컨텍스트가 세션 전체에 걸쳐 유지됨
+| 항목 | 대화형 | 비대화형 |
+| --- | --- | --- |
+| 입력 | 터미널·지원 UI | 인수·stdin |
+| 출력 | 대화·진행·승인 UI | stdout과 종료 상태 |
+| 권한 | 사용자 승인 또는 모드 정책 | 사전 규칙·설정·공개 옵션 |
+| 세션 | 계속 대화 | 단발 종료, 필요 시 재개 |
 
-```
-> 사용자 입력
-  ⠋ 처리 중...
-  ✓ 완료
-
-Claude의 응답이 스트리밍으로 표시됩니다...
-```
-
-대화형 모드는 개발자가 Claude와 실시간으로 상호작용하며 코드를 작성하고 탐색하는 기본 사용 방식입니다.
-
-## 비대화형(Print) 모드
-
-`--print` 플래그를 사용하거나 stdin으로 입력을 파이핑하면 비대화형 모드로 동작합니다.
+## 텍스트와 JSON
 
 ```bash
-# --print 플래그
-claude --print "현재 디렉토리의 파일 목록 보여줘"
-
-# stdin 파이핑
-echo "이 코드를 리뷰해줘" | claude
-
-# 파일에서 입력
-claude --print < instructions.txt
+claude -p --output-format json "README.md를 설명해 주세요." > result.json
+jq -r '.result' result.json
 ```
 
-### 특징
+최종 텍스트는 `.result`에서 읽는다. `type`, `subtype`, 오류와 비용·사용량도 확인한다. 자연어 답변이 있었다는 사실만으로 요청한 작업이 성공한 것은 아니다.
 
-- **UI 없음** — React/Ink 렌더러 비활성화
-- **stdout 출력** — 응답이 표준 출력으로 전송됨
-- **파이프라인 친화적** — 다른 명령어와 조합 가능
-- **CI/CD 적합** — 터미널 없는 환경에서 동작
-- **단일 실행** — 한 번의 질의 후 종료
+## 스트리밍 JSON
 
 ```bash
-# 파이프라인에서 활용
-git diff HEAD~1 | claude --print "이 변경사항 요약해줘" > summary.txt
-
-# CI에서 코드 검사
-cat src/auth.ts | claude --print "보안 취약점 확인해줘"
+claude -p --verbose --output-format stream-json \
+  --include-partial-messages "현재 테스트 구조를 설명해 주세요."
 ```
 
-## 두 모드 비교
+메시지별 JSONL을 처리하며, 부분 이벤트는 `stream_event` 안의 `event`를 읽는다. 원시 Messages API의 `content_block_delta`만을 최상위로 기대하는 파서는 잘못된 결과를 만들 수 있다. 최종 `result`를 받아 성공·실패를 판단한다.
 
-| 항목 | 대화형(REPL) | 비대화형(Print) |
-|------|------------|----------------|
-| **활성화** | `claude` (기본) | `--print` 또는 stdin 파이핑 |
-| **UI** | React/Ink 터미널 UI | 없음 |
-| **출력** | 터미널 렌더링 | stdout |
-| **스트리밍** | 실시간 표시 | 완성 후 출력 (기본) |
-| **도구 확인** | 대화형 다이얼로그 | 자동 처리 (DontAsk 모드) |
-| **세션** | 지속 대화 | 단일 실행 후 종료 |
-| **용도** | 개발, 탐색 | 스크립트, CI/CD, 자동화 |
-
-## 출력 형식
-
-비대화형 모드에서는 세 가지 출력 형식을 선택할 수 있습니다.
-
-### text (기본 대화형)
+## 승인과 도구 범위
 
 ```bash
-claude --print "안녕하세요"
-# → 안녕하세요! 무엇을 도와드릴까요?
+claude -p --tools "Read" --allowedTools "Read" \
+  --permission-mode dontAsk --max-turns 4 \
+  "README.md를 읽어 용도를 요약해 주세요."
 ```
 
-사람이 읽기 쉬운 일반 텍스트 형식입니다.
+`--tools`는 사용 가능한 내장 도구를 제한하며, `--allowedTools`는 지정 도구의 승인 규칙이다. DontAsk는 추가 승인이 필요한 작업을 거부한다. 모든 도구를 자동 승인하는 모드가 아니다. 비대화형이라는 이유로 권한 경계가 사라지지 않는다.
 
-### json (원샷 스크립트)
+## Bare 모드
 
 ```bash
-claude --print --output-format json "2+2는?"
+claude --bare -p "입력한 문장을 간결하게 다듬어 주세요." < input.txt
 ```
 
-```json
-{
-  "type": "result",
-  "content": "4입니다.",
-  "usage": {
-    "input_tokens": 12,
-    "output_tokens": 5
-  },
-  "duration_ms": 823
-}
-```
+Bare는 자동 발견할 지시·스킬·훅·플러그인·MCP·메모리 등을 줄이는 실행이다. UI만 단순화하거나 시스템 프롬프트를 전부 없애는 옵션으로 설명하지 않는다. 필요한 프로젝트 지시가 빠지는 효과도 확인한다.
 
-응답을 프로그래매틱하게 파싱해야 하는 스크립트에 적합합니다.
+## 파이프라인 검증
 
-```bash
-# jq로 응답만 추출
-claude --print --output-format json "Hello" | jq -r '.content'
-```
-
-### stream-json (SDK용)
-
-```bash
-claude --print --output-format stream-json "코드 작성해줘"
-```
-
-```
-{"type":"content_block_start","index":0}
-{"type":"content_block_delta","delta":{"text":"```typescript\n"}}
-{"type":"content_block_delta","delta":{"text":"function hello() {"}}
-{"type":"content_block_delta","delta":{"text":"\n  console.log('Hello')"}}
-...
-{"type":"message_stop"}
-```
-
-토큰이 생성될 때마다 JSON 라인을 출력합니다. SDK나 외부 도구가 점진적으로 응답을 렌더링할 때 사용합니다.
-
-<Aside type="tip">
-`stream-json` 형식은 웹 인터페이스나 IDE 플러그인이 Claude Code를 백엔드로 사용할 때 실시간 스트리밍 UI를 구현하기 위해 설계되었습니다.
-</Aside>
-
-## 원격 세션 제어
-
-Remote Control은 환경 변수로 동작 모드를 바꾸는 기능이 아닙니다. 다른 기기에서 로컬 세션을 이어서 제어하려면 공식 문서의 `claude --remote-control`, `claude remote-control`, 또는 대화형 `/remote-control` 흐름을 사용합니다. 이 기능은 연구 미리보기이며, 로컬 파일·도구·MCP 권한이 그대로 적용됨을 이해하고 시작해야 합니다.
-
-### CLAUDE_CODE_SIMPLE=1
-
-```bash
-CLAUDE_CODE_SIMPLE=1 claude
-```
-
-최소 UI 모드로 실행합니다. 스피너와 고급 렌더링을 비활성화하여 터미널 호환성 문제를 회피합니다. ANSI 코드를 제대로 처리하지 못하는 레거시 터미널이나 로그 파일에 출력할 때 유용합니다.
-
-## 실용적 활용 예시
-
-```bash
-# 코드 리뷰 자동화
-for file in src/**/*.ts; do
-  echo "=== $file ===" >> review.md
-  claude --print "이 TypeScript 파일의 문제점을 간략히 나열해줘:" < "$file" >> review.md
-done
-
-# PR 설명 자동 생성
-git diff main...HEAD | claude --print --output-format json \
-  "이 diff를 바탕으로 PR 설명을 작성해줘" | jq -r '.content'
-
-# 빌드 오류 분석
-npm run build 2>&1 | claude --print "이 빌드 오류의 원인과 해결책을 알려줘"
-```
+실패한 빌드 로그를 요약할 때 빌드 자체의 종료 코드도 보존한다. 파이프 마지막 모델 명령의 성공을 빌드 성공으로 착각하지 않는다. JSON을 외부 배포 명령으로 직접 실행하지 말고 스키마·승인·실제 검사 결과를 함께 확인한다.

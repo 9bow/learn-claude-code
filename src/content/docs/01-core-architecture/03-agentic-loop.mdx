@@ -1,188 +1,65 @@
 ---
-title: "에이전틱 루프"
-description: "Claude Code의 핵심 동작 원리인 6단계 에이전틱 루프를 이해합니다. 입력 수신부터 최종 응답 생성까지 전체 흐름을 살펴봅니다."
+title: "에이전트 루프와 검증"
+description: "맥락 수집·행동·검증이 반복되는 에이전트 루프를 설명할 수 있다"
 sidebar:
   order: 3
 learning_objectives:
-  - "에이전틱 루프의 6단계를 순서대로 설명할 수 있다"
-  - "컨텍스트 어셈블리에서 포함되는 정보의 종류를 파악할 수 있다"
-  - "루프가 종료되는 조건과 반복되는 조건을 구분할 수 있다"
-estimated_minutes: 30
+  - "맥락 수집·행동·검증이 반복되는 에이전트 루프를 설명할 수 있다"
+  - "권한 거부와 작업 실패를 구분해 다음 행동을 결정할 수 있다"
+estimated_minutes: 25
 references:
-  - title: "Claude Code — Anthropic 공식 문서"
-    url: "https://docs.anthropic.com/ko/docs/claude-code/overview"
-  - title: "Claude Code GitHub 저장소"
-    url: "https://github.com/anthropics/claude-code"
+  - title: "how-claude-code-works"
+    url: "https://code.claude.com/docs/en/how-claude-code-works"
+    accessed: "2026-12-26"
+  - title: "permissions"
+    url: "https://code.claude.com/docs/en/permissions"
+    accessed: "2026-12-26"
+  - title: "headless"
+    url: "https://code.claude.com/docs/en/headless"
+    accessed: "2026-12-26"
 ---
 
-## 에이전틱 루프란
+## 공식 설명의 세 단계
 
-에이전틱 루프(Agentic Loop)는 Claude Code의 심장부입니다. 사용자의 요청을 받아 모델이 추론하고, 도구를 실행하고, 결과를 다시 모델에 피드백하는 사이클이 완료될 때까지 **반복** 됩니다.
+공식 문서는 에이전트 루프를 맥락 수집, 행동 수행, 결과 검증으로 설명한다. 이것은 고정된 내부 함수나 API 호출 횟수가 아니라 작업이 진행되는 개념적 흐름이다. 작은 질문은 응답 한 번으로 끝날 수 있고, 버그 수정은 여러 도구 호출과 재검증이 필요하다.
 
-단 한 번의 API 호출로 끝나는 일반 챗봇과 달리, Claude Code는 복잡한 작업을 완수하기 위해 이 루프를 수십 회 이상 순환할 수 있습니다.
-
-## 6단계 에이전틱 루프
-
-| 단계 | 이름 | 설명 |
-|------|------|------|
-| 1 | 사용자 입력 | 메시지 수신 및 히스토리 추가 |
-| 2 | 컨텍스트 어셈블리 | 시스템 프롬프트 구성 |
-| 3 | 모델 추론 | Anthropic API 호출 |
-| 4 | 권한 평가 | 도구 실행 허가 결정 |
-| 5 | 도구 실행 | 승인된 도구 실행 |
-| 6 | 반복 | 추가 도구 호출 또는 최종 응답 |
-
-## 단계별 상세 설명
-
-### Step 1: 사용자 입력
-
-메시지는 두 가지 경로로 수신됩니다.
-
-- **대화형 모드**: React/Ink 터미널 UI의 입력 필드에서 엔터 키 입력
-- **비대화형 모드**: `--print "프롬프트"` 플래그 또는 `stdin` 파이프
-
-수신된 메시지는 즉시 **대화 히스토리 배열** 에 `role: "user"` 형태로 추가됩니다.
-
-```json
-// 대화 히스토리 예시
-[
-  { "role": "user", "content": "src/utils.ts 파일을 읽어줘" },
-  { "role": "assistant", "content": [
-    { "type": "tool_use", "name": "Read", "input": { "file_path": "src/utils.ts" } }
-  ]},
-  { "role": "user", "content": [
-    { "type": "tool_result", "content": "// utils.ts 내용..." }
-  ]}
-]
+```text
+요청 → 맥락 수집 → 행동 수행 → 결과 검증
+             ↑                    │
+             └──── 부족하면 반복 ──┘
+                                  ↓
+                             완료·보고
 ```
 
-### Step 2: 컨텍스트 어셈블리
+| 단계 | 버그 수정의 예 | 확인할 근거 |
+| --- | --- | --- |
+| 맥락 수집 | 실패 테스트, 관련 코드, 프로젝트 지시 읽기 | 오류 로그와 실제 파일 |
+| 행동 수행 | 작은 수정과 테스트 실행 | 도구 입력·권한·종료 상태 |
+| 검증 | 재현 문제가 해결됐는지 확인 | 테스트 결과와 diff |
 
-모델에 전달할 시스템 프롬프트를 동적으로 구성합니다. 두 함수가 협력합니다.
+모델에 제공되는 컨텍스트에는 대화, 읽은 파일, 명령 결과, 지시사항, 로드한 스킬 등이 들어간다. 특정 내부 `getSystemContext()` 함수나 캐시 라이브러리를 공개 계약처럼 사용할 수는 없다.
 
-**`getSystemContext()`** — 정적 컨텍스트:
-- 현재 날짜와 시간
-- 운영체제 및 셸 정보
-- 사용 가능한 도구 목록과 설명
-- 권한 모드 (기본값/자동승인/읽기전용)
+## 도구 호출과 권한
 
-**`getUserContext()`** — 동적 컨텍스트:
-- **Git 상태**: 현재 브랜치, 최근 커밋, 변경된 파일 목록
-- **CLAUDE.md 메모리**: 현재 디렉토리와 상위 디렉토리의 모든 CLAUDE.md 파일 내용
-- **프로젝트 메모리**: `.claude/agent-memory/` 에 저장된 에이전트 메모리
+모델은 필요한 행동을 도구로 제안한다. 파일 읽기, 편집, 셸, 웹, MCP는 실제 영향을 미치는 지점이다. 권한 모드, `deny/ask/allow` 규칙, 훅, 샌드박스는 서로 다른 통제 수단이며, 자연어 지시만으로 이 경계가 강제되는 것은 아니다.
 
-```typescript
-// 컨텍스트 캐싱 (단순화)
-const getUserContext = lodash.memoize(
-  async (cwd: string) => {
-    const gitStatus = await getGitStatus(cwd)
-    const memory = await loadMemoryFiles(cwd)
-    return buildContextString(gitStatus, memory)
-  }
-)
+권한 거부는 항상 전체 세션 종료를 뜻하지 않는다. Claude는 다른 도구를 선택하거나 범위를 줄이거나 사용자에게 설명할 수 있다. 도구 실패도 재시도 가능 여부를 먼저 판단한다. 실패한 배포를 맹목적으로 반복하면 중복 변경이 발생할 수 있다.
+
+## 완료는 결과로 확인하기
+
+```text
+요청: 로그인하지 않은 요청에서 예외가 나는 문제를 수정해 주세요.
+범위: src/auth와 관련 테스트만 수정합니다.
+성공 조건: 재현 테스트와 기존 테스트가 통과하고 diff를 설명합니다.
 ```
 
-`lodash/memoize` 로 캐싱하여 동일한 작업 디렉토리에서는 반복 계산을 피합니다.
+이 프롬프트는 실행 명령 하나하나를 지시하지 않지만, 완료 판단의 근거를 준다. 모델이 “완료했습니다”라고 말한 것과 실제 테스트가 통과한 것은 별도로 확인한다.
 
-### Step 3: 모델 추론
+| 관찰 | 의미 | 다음 행동 |
+| --- | --- | --- |
+| 테스트가 실패함 | 검증 미완료 | 로그를 읽고 수정 또는 원인 보고 |
+| 도구가 거부됨 | 승인 범위 부족 또는 정책 차단 | 허용된 대안·범위 재검토 |
+| 턴 한도 도달 | 작업이 부분 완료일 수 있음 | 결과를 보존하고 계속 여부 결정 |
+| 모든 요구 결과 확인 | 완료 근거 확보 | 변경과 검증 결과 보고 |
 
-조립된 컨텍스트와 전체 대화 히스토리를 Anthropic API로 전송합니다.
-
-```
-POST https://api.anthropic.com/v1/messages
-{
-  "model": "claude-opus-4-5",
-  "system": "<assembled context>",
-  "messages": [...conversation history...],
-  "tools": [...registered tools...]
-}
-```
-
-모델은 다음 중 하나를 반환합니다.
-
-- **`text` 블록**: 사용자에게 직접 전달되는 텍스트 응답
-- **`tool_use` 블록**: 실행할 도구와 파라미터
-
-### Step 4: 권한 평가
-
-`tool_use` 블록이 있으면 각 도구의 `checkPermissions()` 메서드를 호출합니다.
-
-| 반환값 | 의미 | 동작 |
-|--------|------|------|
-| `allow` | 자동 승인 | 즉시 실행 |
-| `ask` | 사용자 확인 필요 | 승인/거부 프롬프트 표시 |
-| `deny` | 차단 | 실행 거부, 오류 반환 |
-
-권한 결과는 설정된 규칙(`allow`/`deny` 목록)과 현재 권한 모드(`--dangerously-skip-permissions` 등)에 따라 결정됩니다.
-
-### Step 5: 도구 실행
-
-승인된 도구를 실행하고 결과를 `tool_result` 블록으로 대화 히스토리에 추가합니다.
-
-```json
-{
-  "role": "user",
-  "content": [{
-    "type": "tool_result",
-    "tool_use_id": "toolu_01abc...",
-    "content": "파일 내용 또는 실행 결과..."
-  }]
-}
-```
-
-결과 크기가 `maxResultSizeChars` 를 초과하면 임시 파일에 저장하고 경로만 모델에 전달합니다.
-
-### Step 6: 반복 판단
-
-Step 5 이후 다시 Step 3으로 돌아가 모델을 재호출합니다. 이 루프는 다음 조건까지 계속됩니다.
-
-**루프 종료 조건:**
-- 모델이 `tool_use` 없이 순수 `text` 블록만 반환할 때
-- 턴당 최대 토큰 예산 초과
-- 사용자가 도구 실행을 거부(`deny`)할 때
-- 오류 발생으로 루프 중단
-
-**루프 계속 조건:**
-- 모델이 추가 도구 호출 `tool_use` 블록을 포함할 때
-
-## 전체 흐름 시각화
-
-```
-사용자: "테스트를 실행하고 실패한 것을 고쳐줘"
-    ↓
-[어셈블리] 시스템 프롬프트 + Git 상태 + CLAUDE.md
-    ↓
-[추론] → tool_use: Bash("npm test")
-    ↓
-[권한] → ask → 사용자 승인
-    ↓
-[실행] → 테스트 결과 반환 (3개 실패)
-    ↓
-[추론] → tool_use: Read("src/auth.ts")
-    ↓
-[권한] → allow (자동 승인)
-    ↓
-[실행] → 파일 내용 반환
-    ↓
-[추론] → tool_use: Edit("src/auth.ts", ...)
-    ↓
-[권한] → ask → 사용자 승인
-    ↓
-[실행] → 파일 수정 완료
-    ↓
-[추론] → tool_use: Bash("npm test")
-    ↓
-[실행] → 테스트 전부 통과
-    ↓
-[추론] → text: "3개 테스트를 수정했습니다..."
-    ↓
-루프 종료 → 사용자에게 최종 응답 표시
-```
-
-## 핵심 인사이트
-
-에이전틱 루프를 이해하면 Claude Code에 더 효과적인 지시를 줄 수 있습니다.
-
-- **구체적인 목표** 를 제시하면 루프 반복 횟수가 줄어듭니다
-- **CLAUDE.md** 에 프로젝트 컨텍스트를 작성하면 Step 2에서 자동으로 포함됩니다
-- **권한 모드** 를 신중하게 설정하면 Step 4의 승인 대기를 줄일 수 있습니다
+비대화형 실행에서는 `--max-turns` 같은 공개 한도를 지정해 무한한 작업 확장을 줄인다. 단, 한도에 도달했다는 사실을 성공으로 처리하면 안 된다. 컨텍스트가 길어지면 `/context`, `/compact`로 상태를 확인하고 지속 규칙은 `CLAUDE.md`에 남긴다.

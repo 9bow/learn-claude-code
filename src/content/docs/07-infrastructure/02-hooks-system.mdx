@@ -1,155 +1,77 @@
 ---
-title: "훅 시스템"
-description: "Claude Code의 이벤트 기반 자동화 메커니즘인 훅 시스템의 이벤트 유형과 명령어 타입을 학습합니다."
+title: "훅 이벤트와 검증"
+description: "이벤트·matcher·핸들러의 설정 구조를 작성할 수 있다"
 sidebar:
   order: 2
 learning_objectives:
-  - "훅의 exit 코드 의미(0, 2, 기타)와 각각의 동작 결과를 설명할 수 있다"
-  - "20가지 이상의 훅 이벤트 유형을 카테고리별로 분류할 수 있다"
-  - "command, http, prompt, agent 네 가지 훅 명령어 타입의 차이를 이해한다"
-estimated_minutes: 30
+  - "이벤트·matcher·핸들러의 설정 구조를 작성할 수 있다"
+  - "stdin JSON과 이벤트별 exit·출력 효과를 검증할 수 있다"
+estimated_minutes: 25
 references:
-  - title: "Hooks — Anthropic 공식 문서"
+  - title: "hooks"
     url: "https://code.claude.com/docs/en/hooks"
-  - title: "Hooks guide — Anthropic 공식 문서"
+    accessed: "2026-12-26"
+  - title: "hooks-guide"
     url: "https://code.claude.com/docs/en/hooks-guide"
+    accessed: "2026-12-26"
 ---
 
-## 훅이란?
+## 훅의 실행 모델
 
-훅(Hook)은 Claude Code의 **이벤트 기반 자동화 메커니즘**입니다. 특정 이벤트가 발생했을 때 셸 명령어, HTTP 요청, LLM 프롬프트, 또는 에이전트를 자동으로 실행할 수 있습니다. 이를 통해 코드 포맷팅, 보안 검사, 알림 전송 등 반복적인 작업을 자동화할 수 있습니다.
+훅은 Claude Code 생명주기 이벤트에 핸들러를 연결한다. `command`는 셸 코드, `http`는 POST 엔드포인트, `prompt`는 모델 판단, `agent`는 도구를 사용하는 에이전트 판단이다. 이벤트마다 지원하는 타입과 반환 효과가 다르다. 모델 기반 훅을 결정적 정책 코드와 동일하게 취급하지 않는다.
 
-## Exit 코드 의미
-
-훅 명령어의 종료 코드에 따라 Claude Code의 동작이 달라집니다.
-
-| Exit 코드 | 의미 | 동작 |
-|-----------|------|------|
-| `0` | 성공 | 정상 진행, stdout이 있으면 Claude에게 주입 |
-| `2` | 차단/주입 | 도구 실행 차단 또는 응답에 텍스트 주입 |
-| 기타 (`1` 등) | 오류 | stderr 내용만 표시, 실행은 계속 |
-
-```bash
-# exit 2로 도구 실행 차단 예시
-#!/bin/bash
-if echo "$CLAUDE_TOOL_INPUT" | grep -q "rm -rf"; then
-  echo "위험한 명령어가 감지되었습니다" >&2
-  exit 2
-fi
-exit 0
+```text
+이벤트 발생 → matcher 확인 → 핸들러 실행
+                → 입력 JSON 검사 → 결과·결정 적용
 ```
 
-## 훅 이벤트 유형
-
-Claude Code는 **20가지 이상**의 이벤트를 제공합니다.
-
-### 도구 이벤트
-
-| 이벤트 | 시점 | 차단 가능 |
-|--------|------|-----------|
-| `PreToolUse` | 도구 실행 직전 | 예 (exit 2) |
-| `PostToolUse` | 도구 실행 성공 후 | 아니오 |
-| `PostToolUseFailure` | 도구 실행 실패 후 | 아니오 |
-
-### 세션 이벤트
-
-| 이벤트 | 시점 |
-|--------|------|
-| `SessionStart` | 세션 시작 시 |
-| `Stop` | 응답 생성 완료 시 |
-| `UserPromptSubmit` | 사용자 메시지 전송 시 |
-| `SessionEnd` | 세션 종료 시 |
-
-### 대화 관리
-
-| 이벤트 | 시점 |
-|--------|------|
-| `PreCompact` | 컨텍스트 압축 직전 |
-| `PostCompact` | 컨텍스트 압축 완료 후 |
-
-### 설정 및 파일
-
-| 이벤트 | 시점 |
-|--------|------|
-| `Setup` | 초기 환경 구성 시 |
-| `ConfigChange` | 설정 파일 변경 시 |
-| `CwdChanged` | 작업 디렉토리 변경 시 |
-| `FileChanged` | 파일 변경 감지 시 |
-| `InstructionsLoaded` | CLAUDE.md 로드 시 (차단 불가) |
-
-### 멀티에이전트
-
-| 이벤트 | 시점 |
-|--------|------|
-| `SubagentStart` | 서브에이전트 시작 시 |
-| `SubagentStop` | 서브에이전트 종료 시 |
-| `TeammateIdle` | 팀메이트 에이전트 유휴 상태 시 |
-
-### 권한 및 태스크
-
-| 이벤트 | 시점 |
-|--------|------|
-| `PermissionRequest` | 권한 요청 시 |
-| `PermissionDenied` | 권한 거부 시 |
-| `Notification` | 알림 발생 시 |
-| `TaskCreated` | 태스크 생성 시 |
-| `TaskCompleted` | 태스크 완료 시 |
-
-### 워크트리
-
-| 이벤트 | 시점 |
-|--------|------|
-| `WorktreeCreate` | Git 워크트리 생성 시 |
-| `WorktreeRemove` | Git 워크트리 제거 시 |
-
-## 훅 명령어 유형
-
-| 유형 | 설명 | 사용 사례 |
-|------|------|-----------|
-| `command` | 셸 명령어 실행 | 코드 포맷팅, 린트, 파일 검사 |
-| `http` | HTTP POST 요청 전송 | 외부 서비스 알림, 웹훅 |
-| `prompt` | LLM 프롬프트 실행 | AI 기반 코드 리뷰, 자동 설명 생성 |
-| `agent` | 도구 접근 가능한 에이전트 | 복잡한 자동화, 멀티스텝 작업 |
+## 설정 구조
 
 ```json
-// settings.json 훅 설정 예시
 {
   "hooks": {
-    "PreToolUse": [
-      {
-        "matcher": "Bash",
-        "hooks": [
-          {
-            "type": "command",
-            "command": "/usr/local/bin/check-dangerous-cmd.sh"
-          }
-        ]
-      }
-    ],
-    "PostToolUse": [
-      {
-        "matcher": "Write",
-        "hooks": [
-          {
-            "type": "command",
-            "command": "prettier --write $CLAUDE_FILE_PATH"
-          }
-        ]
-      }
-    ]
+    "PreToolUse": [{
+      "matcher": "Bash",
+      "hooks": [{
+        "type": "command",
+        "command": "python3 .claude/hooks/check-command.py"
+      }]
+    }]
   }
 }
 ```
 
-## 훅 변수
+아래는 모든 셸 호출을 차단하는 학습용 스크립트다. 실행 입력 JSON을 받는 형식을 확인하기 위한 예시이며 실제 팀 정책은 필요한 명령·경로를 검토해 별도로 구현한다.
 
-훅 실행 시 다음 환경 변수가 자동으로 주입됩니다.
+```python
+import json
+import sys
 
-| 변수 | 설명 |
-|------|------|
-| `$CLAUDE_FILE_PATH` | 현재 작업 중인 파일 경로 |
-| `$CLAUDE_TOOL_NAME` | 실행된 도구 이름 |
-| `$CLAUDE_TOOL_INPUT` | 도구에 전달된 입력 (JSON) |
-| `$ARGUMENTS` | 훅에 전달된 추가 인수 |
+call = json.load(sys.stdin)
+if call.get("tool_name") == "Bash":
+    print("학습용 정책에서 셸 실행을 차단합니다.", file=sys.stderr)
+    sys.exit(2)
+```
 
-훅 시스템을 통해 Claude Code를 팀의 개발 워크플로우에 긴밀하게 통합할 수 있습니다.
+훅에 `CLAUDE_TOOL_INPUT`, `CLAUDE_FILE_PATH`, `TOOL_NAME` 같은 임의 환경 변수가 자동 제공된다고 가정하지 않는다. `tool_name`, `tool_input`, `cwd`, `session_id` 등은 stdin JSON에서 읽는다. 필요한 환경 변수는 공식 이벤트 설명을 확인한다.
+
+## 이벤트별 효과
+
+| 이벤트 | 목적 | 주의점 |
+| --- | --- | --- |
+| PreToolUse | 실행 전 검사 | exit 2로 실행 차단 가능 |
+| PostToolUse | 성공한 도구의 후처리 | 이미 끝난 도구 실행을 되돌리지 못함 |
+| PostToolUseFailure | 도구 실패 관찰 | 실패와 재시도 정책 분리 |
+| UserPromptSubmit | 사용자 입력 검사 | 입력 차단·맥락 처리 |
+| Stop·SubagentStop | 응답·하위 작업 종료 검토 | 반복 호출과 무한 루프 주의 |
+| PreCompact·PostCompact | 요약 전후 처리 | 차단 가능 시점과 입력 필드 구분 |
+| InstructionsLoaded | 지시 로드 관찰 | 로딩을 차단하는 보안 경계가 아님 |
+| WorktreeCreate | 생성 방식 대체 | 실제 디렉터리 경로를 출력해야 함 |
+
+이벤트 수를 고정해 암기하기보다 현재 레퍼런스의 목록과 최소 버전을 확인한다. exit 0의 stdout은 모든 이벤트에서 Claude에게 주입되지 않으며, exit 2의 차단 효과도 이벤트마다 다르다.
+
+## 검증 순서
+
+먼저 실제와 같은 JSON fixture를 stdin으로 전달해 스크립트 종료 코드·stdout·stderr를 확인한다. 다음에는 작은 임시 프로젝트에서 허용·차단·오류를 검증한다. 포맷팅 훅이 파일을 다시 써서 FileChanged를 무한히 반복하지 않는지, 실패한 HTTP 훅이 정책을 무시하지 않는지도 확인한다.
+
+훅은 사용자의 계정 권한으로 코드를 실행한다. 신뢰하지 않은 저장소나 플러그인의 훅을 검토 없이 활성화하지 않는다.

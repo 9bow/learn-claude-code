@@ -1,132 +1,73 @@
 ---
-title: "설정 시스템"
-description: "Claude Code의 계층적 설정 파일 시스템과 환경 변수, 설정 병합 규칙을 이해합니다."
+title: "설정 범위와 관리 정책"
+description: "설정 우선순위와 목록 병합을 구분할 수 있다"
 sidebar:
   order: 1
 learning_objectives:
-  - "설정 파일의 세 가지 계층(사용자/프로젝트/로컬)과 각각의 역할을 설명할 수 있다"
-  - "환경 변수를 통해 Claude Code 동작을 제어하는 방법을 안다"
-  - "설정 병합 규칙과 ConfigChange 훅의 동작을 이해한다"
+  - "설정 우선순위와 목록 병합을 구분할 수 있다"
+  - "실제 적용 출처와 JSON 오류를 확인할 수 있다"
 estimated_minutes: 25
 references:
-  - title: "Claude Code 설정"
-    url: "https://docs.anthropic.com/ko/docs/claude-code/settings"
-  - title: "Learn Claude Code"
-    url: "https://markdown.engineering/learn-claude-code"
+  - title: "settings"
+    url: "https://code.claude.com/docs/en/settings"
+    accessed: "2026-12-26"
+  - title: "permissions"
+    url: "https://code.claude.com/docs/en/permissions"
+    accessed: "2026-12-26"
+  - title: "hooks"
+    url: "https://code.claude.com/docs/en/hooks"
+    accessed: "2026-12-26"
 ---
 
-## 설정 파일 계층
+## 적용 범위
 
-Claude Code는 **세 가지 계층**의 설정 파일을 사용합니다. 각 계층은 서로 다른 범위를 가지며, 더 구체적인 범위가 더 넓은 범위를 재정의합니다.
+| 범위 | 위치 | 용도 |
+| --- | --- | --- |
+| 사용자 | `~/.claude/settings.json` | 개인 공통 설정 |
+| 프로젝트 | `.claude/settings.json` | 팀 공유 설정 |
+| 프로젝트 로컬 | `.claude/settings.local.json` | 개인 프로젝트 설정 |
+| 관리 정책 | `managed-settings.json`, MDM, 서버 관리 | 조직 강제 정책 |
 
-| 계층 | 경로 | 범위 | 용도 |
-|------|------|------|------|
-| 사용자 | `~/.claude/settings.json` | 전역 | 모든 프로젝트에 적용되는 개인 설정 |
-| 프로젝트 | `.claude/settings.json` | 프로젝트 | 팀 공유 프로젝트 설정, 버전 관리 포함 |
-| 로컬 | `.claude/settings.local.json` | 로컬 개인 | 개인 프로젝트 오버라이드, `.gitignore`에 추가 권장 |
+일반 우선순위는 **관리 정책 → CLI → 로컬 → 프로젝트 → 사용자**다. 관리 정책을 최하위로 설명하거나 `/etc/claude-code/policy.json`을 보편적인 관리 파일 이름으로 제시하지 않는다. OS별 관리 위치와 조직 배포 방식은 공식 관리 문서를 확인한다.
+
+## 단일 값과 목록
 
 ```json
-// ~/.claude/settings.json (사용자 전역)
 {
-  "model": "claude-sonnet-4-5",
+  "model": "sonnet",
   "permissions": {
-    "allow": ["Bash(git:*)"],
-    "deny": []
+    "allow": ["Bash(pnpm test)", "Bash(pnpm build)"],
+    "deny": ["Read(./.env)", "Read(./.env.*)"]
   }
 }
 ```
 
-```json
-// .claude/settings.json (프로젝트 공유)
-{
-  "permissions": {
-    "allow": ["Bash(npm:*)"],
-    "deny": ["Bash(rm:-rf*)"]
-  }
-}
-```
+일반 단일 값은 더 높은 출처에서 정하지만 권한 목록은 여러 출처에서 합쳐질 수 있다. 같은 명령이 allow와 deny에 함께 일치하면 deny가 우선한다. 모델 목록처럼 별도 병합 규칙이 있는 필드는 현재 레퍼런스를 읽는다. 모든 배열을 무조건 합집합이라고 일반화하지 않는다.
 
-```json
-// .claude/settings.local.json (개인 로컬 오버라이드)
-{
-  "model": "claude-opus-4-5"
-}
-```
+환경 변수도 모든 설정 위에 있는 하나의 계층은 아니다. `ANTHROPIC_MODEL`, `DISABLE_AUTOUPDATER` 등 각 항목의 공식 우선순위와 적용 시점을 확인한다. `CLAUDE_ENV_FILE`은 임의 `.env` 로더 설정이 아니라 SessionStart 훅에서 환경을 지속시키는 용도의 경로다.
 
-## 환경 변수
-
-설정 파일 외에도 **환경 변수**를 통해 동작을 제어할 수 있습니다.
-
-| 변수 | 설명 |
-|------|------|
-| `ANTHROPIC_API_KEY` | Anthropic API 인증 키 |
-| `CLAUDE_CODE_SIMPLE` | `1`로 설정 시 단순화 모드, 복잡한 UI 비활성화 |
-| `CLAUDE_CODE_DISABLE_CLAUDE_MDS` | `1`로 설정 시 CLAUDE.md 파일 로딩 비활성화 |
-| `CLAUDE_ENV_FILE` | 커스텀 `.env` 파일 경로 지정 |
+## 적용 상태 확인
 
 ```bash
-# 환경 변수 설정 예시
-export ANTHROPIC_API_KEY="sk-ant-..."
-export CLAUDE_ENV_FILE="/path/to/my/.env"
+claude doctor
+claude --settings '{"model":"sonnet"}'
 ```
 
-Remote Control은 임의 환경 변수로 활성화하는 설정이 아닙니다. 원격 세션 제어는 공식 Remote Control 문서의 `claude --remote-control` 또는 대화형 명령 흐름을 사용하며, 연구 미리보기의 지원 조건을 먼저 확인해야 합니다.
+`/status`의 Setting sources로 로드된 파일 출처를 확인한다. 실제 `settings.json`은 strict JSON이므로 주석과 trailing comma를 넣지 않는다. 스키마 경고와 제품이 거부한 설정도 구분한다.
 
-## 설정 병합 규칙
+## 변경과 ConfigChange
 
-설정은 **더 구체적인 범위가 더 넓은 범위를 재정의**하는 방식으로 병합됩니다.
-
-```
-관리 설정 (/etc/claude-code/) → 사용자 설정 → 프로젝트 설정 → 로컬 설정
-  (가장 낮은 우선순위)                              (가장 높은 우선순위)
-```
-
-배열 필드(예: `permissions.allow`)는 **합집합**으로 병합됩니다. 즉, 여러 계층에서 정의된 허용 규칙은 모두 합쳐집니다. 반면 단일 값 필드(예: `model`)는 가장 구체적인 값이 이전 값을 완전히 덮어씁니다.
-
-## ConfigChange 훅
-
-설정 파일이 변경될 때 자동으로 실행되는 훅을 등록할 수 있습니다.
+많은 설정은 파일 변경 감지 후 재로드되지만 모델·일부 시작 시 설정은 별도 전환이나 재시작이 필요하다. ConfigChange는 변경을 관찰·통제하는 훅이다. managed 변경은 배포 방식에 따라 전달 시점이 다르며 모든 정책 변경이 파일 감지 이벤트로 오는 것은 아니다.
 
 ```json
 {
   "hooks": {
-    "ConfigChange": [
-      {
-        "matcher": "user_settings",
-        "hooks": [
-          {
-            "type": "command",
-            "command": "echo '사용자 설정이 변경되었습니다'"
-          }
-        ]
-      }
-    ]
+    "ConfigChange": [{
+      "matcher": "project_settings",
+      "hooks": [{"type": "command", "command": "jq -r '.source'"}]
+    }]
   }
 }
 ```
 
-**ConfigChange 이벤트 matcher 유형:**
-
-| matcher | 설명 |
-|---------|------|
-| `user_settings` | `~/.claude/settings.json` 변경 시 |
-| `project_settings` | `.claude/settings.json` 변경 시 |
-| `local_settings` | `.claude/settings.local.json` 변경 시 |
-| `policy_settings` | 관리 정책 설정 변경 시 |
-| `skills` | 스킬 파일 변경 시 |
-
-## 관리 설정 (Managed Settings)
-
-조직 관리자는 `/etc/claude-code/` 경로에 **정책 설정**을 배포할 수 있습니다. 이 설정은 모든 사용자 설정보다 낮은 우선순위를 가지지만, 특정 기능을 강제로 비활성화하거나 기본값을 설정하는 데 사용됩니다.
-
-```json
-// /etc/claude-code/policy.json (조직 정책)
-{
-  "permissions": {
-    "deny": ["Bash(curl:*)"]
-  },
-  "disableAutoUpdate": true
-}
-```
-
-이 계층 구조를 통해 조직은 보안 정책을 일관되게 적용하면서도 팀과 개인이 세부 동작을 커스터마이즈할 수 있습니다.
+훅 입력은 stdin JSON에서 읽는다. 출력의 전달·차단 효과는 이벤트 레퍼런스로 확인한다. 프로젝트에서 settings.local.json을 수동 생성했다면 Git 제외 상태도 검증한다.

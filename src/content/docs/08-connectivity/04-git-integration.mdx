@@ -1,120 +1,85 @@
 ---
-title: "Git 통합"
-description: "Claude Code의 부팅 시 Git 상태 수집, Git 안전 프로토콜, 워크트리 격리 메커니즘을 학습합니다."
+title: "Git 변경 검토와 워크트리"
+description: "Git 상태·diff·테스트로 실제 변경을 확인할 수 있다"
 sidebar:
   order: 4
 learning_objectives:
-  - "부팅 시 수집되는 Git 컨텍스트 정보(브랜치, 커밋, 상태)를 설명할 수 있다"
-  - "Git 안전 프로토콜의 핵심 규칙과 이유를 이해한다"
-  - "Git 워크트리 기반 에이전트 격리의 동작 방식을 안다"
-estimated_minutes: 20
+  - "Git 상태·diff·테스트로 실제 변경을 확인할 수 있다"
+  - "모델의 Git 지침과 원격 저장소의 강제 보호를 구분할 수 있다"
+estimated_minutes: 25
 references:
-  - title: "Git"
-    url: "https://docs.anthropic.com/ko/docs/claude-code/git"
-  - title: "Learn Claude Code"
-    url: "https://markdown.engineering/learn-claude-code"
+  - title: "common-workflows"
+    url: "https://code.claude.com/docs/en/common-workflows"
+    accessed: "2026-12-26"
+  - title: "permissions"
+    url: "https://code.claude.com/docs/en/permissions"
+    accessed: "2026-12-26"
+  - title: "worktrees"
+    url: "https://code.claude.com/docs/en/worktrees"
+    accessed: "2026-12-26"
+  - title: "security"
+    url: "https://code.claude.com/docs/en/security"
+    accessed: "2026-12-26"
 ---
 
-## 부팅 시 Git 상태 수집
+## 실제 Git 상태를 기준으로 작업하기
 
-Claude Code는 시작 시 **자동으로 Git 컨텍스트를 수집**하여 시스템 프롬프트에 포함합니다. 이를 통해 Claude는 현재 작업 브랜치, 변경 사항, 최근 히스토리를 즉시 파악합니다.
-
-| 수집 항목 | 내용 | 제한 |
-|-----------|------|------|
-| 브랜치명 | 현재 체크아웃된 브랜치 | - |
-| 기본 브랜치 | main 또는 master | - |
-| Git 사용자명 | `git config user.name` | - |
-| 작업 상태 | `git status` 출력 | **2,000자 제한** |
-| 최근 커밋 | `git log --oneline` | **최근 5개** |
+시작 때 전달된 Git 요약이 현재 상태를 보장하지 않는다. 코드 수정과 통합 전에 현재 브랜치, 작업 트리, diff를 직접 확인한다. 컨텍스트의 문자 수·커밋 개수를 고정된 내부 구현으로 암기하지 않는다.
 
 ```bash
-# Claude가 수집하는 정보와 동일한 명령어
+git status --short
 git branch --show-current
-git symbolic-ref refs/remotes/origin/HEAD 2>/dev/null
-git config user.name
-git status --short | head -c 2000
-git log --oneline -5
+git diff
+git diff --staged
 ```
 
-Remote Control은 로컬 Claude Code 세션을 다른 기기에서 제어하는 기능입니다. 이를 Git 컨텍스트를 생략하는 환경 변수 모드로 가정하지 말고, 실제 수집 범위와 권한은 현재 CLI 문서와 세션 설정으로 확인해야 합니다.
+기존 사용자의 변경과 에이전트의 변경을 구분하고 요청된 파일만 stage한다. 테스트 통과와 diff 검토 후 커밋·push의 실제 권한과 사용자 요청 범위를 확인한다.
 
-## Git 안전 프로토콜
+## 권한과 원격 보호
 
-Claude Code는 Git 작업 시 다음 안전 규칙을 준수합니다.
-
-| 규칙 | 이유 |
-|------|------|
-| 푸시된 커밋 수정 금지 | 협업자의 히스토리 깨짐 방지 |
-| 훅 건너뛰기 금지 (`--no-verify`) | 팀 코드 품질 기준 유지 |
-| main/master 강제 푸시 경고 | 프로덕션 브랜치 보호 |
-| 서명 건너뛰기 금지 | 커밋 무결성 보장 |
-
-```bash
-# 이런 명령어는 Claude가 자동으로 거부하거나 경고합니다
-git commit --no-verify        # 훅 건너뛰기
-git push --force origin main  # 메인 브랜치 강제 푸시
-git rebase -f HEAD~3          # 푸시된 커밋 재작성
-```
-
-## 읽기 전용 Git 명령어 자동 승인
-
-보안상 안전한 읽기 전용 Git 명령어는 **권한 요청 없이 자동 승인**됩니다.
-
-```
-자동 승인: git log, git status, git diff, git show,
-           git branch, git remote -v, git stash list
-권한 필요: git push, git merge, git rebase,
-           git reset, git checkout (브랜치 변경)
-```
-
-## CwdChanged 훅 활용
-
-작업 디렉토리가 변경될 때 환경을 자동으로 재설정할 수 있습니다.
+Git 명령은 Bash 권한·모드·명시 규칙의 적용을 받는다. `git branch`도 인수에 따라 브랜치를 삭제할 수 있으므로 명령 이름만 보고 읽기 전용이라 판단하지 않는다.
 
 ```json
 {
-  "hooks": {
-    "CwdChanged": [
-      {
-        "hooks": [
-          {
-            "type": "command",
-            "command": "echo '디렉토리 변경: $CLAUDE_TOOL_INPUT' && git status --short 2>/dev/null || true"
-          }
-        ]
-      }
-    ]
+  "permissions": {
+    "allow": ["Bash(git status)", "Bash(git diff *)"],
+    "ask": ["Bash(git push *)"],
+    "deny": ["Bash(git push --force *)"]
   }
 }
 ```
 
-## 워크트리 기반 에이전트 격리
+명령 패턴은 완전한 원격 보호 규칙을 대신하지 않는다. 강제 push·이미 push한 커밋 수정·훅 건너뛰기가 어떤 모드에서도 불가능하다는 보장은 두지 않는다. GitHub 등의 브랜치 보호와 CI 필수 검사를 따로 설정한다.
 
-병렬 에이전트 작업 시 **Git 워크트리**를 사용하여 각 에이전트가 독립적인 작업 공간에서 실행됩니다.
+## 워크트리 작업
 
 ```bash
-# 워크트리 생성 (Claude가 자동으로 수행)
-git worktree add /tmp/claude-agent-abc123 feature/auth
-
-# 각 에이전트는 자신의 워크트리에서 작업
-# 워크트리 A: feature/auth 브랜치
-# 워크트리 B: feature/payment 브랜치
-# 워크트리 C: bugfix/login 브랜치
+claude --worktree auth-fix
+git worktree list
 ```
 
-`WorktreeCreate`와 `WorktreeRemove` 훅으로 워크트리 생명주기를 모니터링할 수 있습니다.
+별도 디렉터리에서 변경을 만들고 브랜치·기준 커밋·diff를 검토한다. 미커밋 변경은 merge되지 않으므로 검토·커밋 후 통합한다. 워크트리는 실행 중 파일 간섭을 줄이지만 같은 파일의 통합 충돌이나 외부 서비스 충돌을 없애지는 않는다.
 
-```json
-{
-  "hooks": {
-    "WorktreeCreate": [{
-      "hooks": [{ "type": "command", "command": "echo '워크트리 생성: $ARGUMENTS'" }]
-    }],
-    "WorktreeRemove": [{
-      "hooks": [{ "type": "command", "command": "echo '워크트리 제거: $ARGUMENTS'" }]
-    }]
-  }
-}
+## 완료 근거
+
+```text
+변경 파일 확인 → 관련 테스트 → diff 검토 → 의도한 파일 커밋
+                      → 권한 안의 push → 원격 결과 확인
 ```
 
-워크트리 격리를 통해 여러 에이전트가 동시에 서로 다른 기능을 개발하더라도 파일 충돌 없이 안전하게 작업할 수 있습니다.
+도구 응답의 “push 성공”만 보고 배포 성공까지 추정하지 않는다. 필요한 경우 원격 commit과 CI·실행 상태를 별도로 확인한다. 작업 디렉터리가 바뀌면 프로젝트 지시·설정이 어떻게 적용되는지도 다시 확인한다.
+
+## 실습과 검토 기준
+
+한 파일을 수정한 뒤 diff를 읽고 변경 이유와 테스트 근거를 적으세요. 별도 워크트리에서 같은 파일을 수정하면 두 diff의 충돌 가능성을 확인합니다. 워크트리 생성은 커밋·푸시·병합 승인이 아니므로 산출물을 통합하는 단계는 별도로 검토합니다. 체크포인트가 되돌리지 못하는 셸·DB 변경도 함께 기록하세요.
+
+
+### Git 통합 검토표
+
+| 항목 | 완료 조건 |
+| --- | --- |
+| 분기 기준 | 워크트리의 기준 브랜치와 부모 변경 포함 여부 확인 |
+| 변경 근거 | 각 diff가 작업 요구와 연결되는지 확인 |
+| 통합 순서 | 검토·테스트·커밋·원격 반영의 승인 범위를 각각 확인 |
+
+검토표에서 확인하지 못한 항목은 완료 보고에 남기세요. 사용한 버전과 실행 환경을 함께 적으면 다른 환경에서 같은 결과를 확인하기 쉽습니다.

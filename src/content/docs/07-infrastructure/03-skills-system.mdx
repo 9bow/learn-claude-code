@@ -1,131 +1,80 @@
 ---
-title: "스킬 시스템"
-description: "재사용 가능한 온디맨드 워크플로우인 스킬의 구조와 설정, 훅과의 차이점을 학습합니다."
+title: "스킬 정의와 호출"
+description: "사용자 호출과 모델 자동 호출을 구분해 스킬을 정의할 수 있다"
 sidebar:
   order: 3
 learning_objectives:
-  - "스킬 파일의 frontmatter 필드와 각 역할을 설명할 수 있다"
-  - "인수 치환 문법($ARGUMENTS, $ARG_NAME)과 인라인 셸 명령어 실행을 활용할 수 있다"
-  - "훅과 스킬의 차이(자동 vs 온디맨드)를 명확히 구분할 수 있다"
+  - "사용자 호출과 모델 자동 호출을 구분해 스킬을 정의할 수 있다"
+  - "공식 인수 치환·동적 맥락·포크 설정을 사용할 수 있다"
 estimated_minutes: 25
 references:
-  - title: "Skills — Anthropic 공식 문서"
+  - title: "skills"
     url: "https://code.claude.com/docs/en/skills"
-  - title: "Claude Code 기능 개요 — Anthropic 공식 문서"
-    url: "https://code.claude.com/docs/en/features-overview"
+    accessed: "2026-12-26"
+  - title: "sub-agents"
+    url: "https://code.claude.com/docs/en/sub-agents"
+    accessed: "2026-12-26"
 ---
 
-## 스킬이란?
+## 스킬의 역할
 
-스킬(Skill)은 **재사용 가능한 온디맨드 워크플로우**입니다. 슬래시 명령어(`/skill-name`)로 호출하며, 반복적인 작업을 표준화된 방식으로 자동화합니다. 훅이 이벤트 발생 시 자동으로 실행되는 것과 달리, 스킬은 사용자가 명시적으로 호출해야 실행됩니다.
+스킬은 필요한 때 읽는 지침과 작업 절차다. 사용자가 `/name`으로 호출할 수도 있고 Claude가 설명을 보고 자동으로 선택할 수도 있다. 이벤트마다 실행하는 훅과 다르다. 사용자 호출만 허용하려면 `disable-model-invocation: true`를 지정한다.
 
-## 파일 구조
-
-스킬은 `.claude/skills/<name>/SKILL.md` 경로에 마크다운 파일로 정의됩니다.
-
-```
-.claude/
-  skills/
-    deploy/
-      SKILL.md          # /deploy 명령어
-    database/
-      migrate/
-        SKILL.md        # /database:migrate 명령어
-    review/
-      SKILL.md          # /review 명령어
+```text
+스킬 설명 → 필요 판단 → 본문·보조 파일 읽기 → 기존 도구로 작업
 ```
 
-네임스페이스 스킬은 디렉토리 계층으로 표현합니다. `.claude/skills/database/migrate/SKILL.md`는 `/database:migrate` 명령어로 호출됩니다.
+## 작은 스킬 예시
 
-## Frontmatter 설정
-
-```yaml
----
-description: "프로덕션 배포를 수행합니다"
-argument-hint: "<환경명> [버전]"
-allowed-tools:
-  - Bash
-  - Read
-when_to_use: "프로덕션 또는 스테이징 환경에 배포할 때 사용합니다"
-model: claude-sonnet-4-5
-user-invocable: true
-context: |
-  현재 브랜치: `!git branch --show-current`
-  최근 커밋: `!git log --oneline -5`
-paths:
-  - "deploy/**"
-  - "*.dockerfile"
----
-```
-
-| 필드 | 설명 |
-|------|------|
-| `description` | 스킬 설명, `/skills` 목록에 표시 |
-| `argument-hint` | 인수 힌트, 자동완성에 사용 |
-| `allowed-tools` | 스킬이 사용할 수 있는 도구 목록 |
-| `when_to_use` | 자동 활성화 조건 설명 |
-| `model` | 스킬 실행에 사용할 모델 |
-| `user-invocable` | `false`면 자동 활성화 전용 |
-| `context` | 호출 시 프롬프트에 주입할 컨텍스트 |
-| `paths` | 관련 파일 패턴, 해당 파일 편집 시 자동 로드 |
-
-## 인수 치환
-
-스킬 본문에서 호출 시 전달된 인수를 사용할 수 있습니다.
-
-```markdown
-# 배포 스킬
-
-$ARGUMENTS 환경에 배포를 시작합니다.
-
-다음 단계를 수행해 주세요:
-1. `$ARG_ENV` 환경의 설정 파일 확인
-2. `$ARG_VERSION` 버전으로 Docker 이미지 빌드
-3. 배포 전 헬스체크 실행
-```
-
-| 문법 | 설명 |
-|------|------|
-| `$ARGUMENTS` | 전체 인수 문자열 |
-| `$ARG_NAME` | 명명된 인수 (첫 번째 인수는 `$ARG_1`) |
-
-## 인라인 셸 명령어
-
-백틱 앞에 `!`를 붙이면 스킬 **호출 시** 셸 명령어가 실행되고 출력이 프롬프트에 삽입됩니다.
+`.claude/skills/review-diff/SKILL.md`를 다음처럼 만든다.
 
 ```markdown
 ---
-context: |
-  현재 Git 브랜치: `!git branch --show-current`
-  변경된 파일: `!git diff --name-only`
-  환경 변수: `!env | grep APP_`
+name: review-diff
+description: 현재 변경을 수정 없이 검토하고 근거를 보고합니다.
+argument-hint: "[검토할 경로]"
+disable-model-invocation: true
 ---
-
-위 컨텍스트를 참고하여 코드 리뷰를 수행해 주세요.
+$ARGUMENTS 범위의 변경을 검토합니다.
+실제 실패 시나리오, 파일 위치, 미확인 부분을 보고합니다.
+코드는 수정하지 않습니다.
 ```
 
-이 방식으로 스킬 실행 시점의 동적 정보를 자동으로 포함시킬 수 있습니다.
+`/review-diff src/auth`로 호출한다. 프롬프트의 “수정 금지”는 강제 권한 설정과 다르므로 읽기 전용 도구 구성이 필요하면 서브에이전트 또는 권한 규칙과 함께 사용한다.
 
-## 경로 기반 활성화
+## 자주 쓰는 필드
 
-`paths` 필드를 설정하면 관련 파일 편집 시 스킬이 자동으로 활성화됩니다.
+| 필드 | 역할 |
+| --- | --- |
+| description·when_to_use | 모델의 선택에 사용할 설명 |
+| disable-model-invocation | 자동 호출 제한 |
+| user-invocable | 사용자 메뉴·호출 가능 여부 |
+| allowed-tools | 해당 스킬 턴에서 승인 없이 쓸 도구 |
+| disallowed-tools | 스킬 활성 중 제거할 도구 |
+| context: fork | 포크된 하위 컨텍스트에서 실행 |
+| agent | fork에서 사용할 서브에이전트 |
+| paths | 자동 활성화의 파일 패턴 |
+| arguments | 명명된 위치 인수 |
 
-```yaml
-paths:
-  - "src/migrations/**"
-  - "*.sql"
-```
+`allowed-tools`는 사용 가능한 도구의 배타적 목록이 아니라 승인 규칙이다. `context`에 임의 다중 행 셸 출력을 넣는 대신 `fork`의 의미를 사용한다. 정확한 제공 시점과 필드는 현재 공식 레퍼런스를 따른다.
 
-위 설정이 있으면 SQL 파일이나 마이그레이션 파일을 편집할 때 Claude가 자동으로 해당 스킬을 참고합니다.
+## 인수와 동적 맥락
 
-## 훅 vs 스킬 비교
+`$ARGUMENTS`는 전체 인수, `$ARGUMENTS[0]` 또는 `$0`는 위치 인수다. 명명된 인수는 frontmatter의 `arguments`로 선언하고 `$name` 형태로 사용한다. `$ARG_ENV`, `$ARG_VERSION`이 이름만으로 자동 정의되지는 않는다.
 
-| 항목 | 훅 (Hook) | 스킬 (Skill) |
-|------|-----------|--------------|
-| **트리거** | 이벤트 자동 실행 | 슬래시 명령어로 온디맨드 |
-| **목적** | 자동화, 검사, 차단 | 반복 워크플로우 표준화 |
-| **저장 위치** | `settings.json` | `.claude/skills/*/SKILL.md` |
-| **입력** | 환경 변수 | 슬래시 명령어 인수 |
-| **사용자 인식** | 백그라운드 실행 | 명시적 호출 |
+동적 맥락은 본문에서 `!`가 백틱 밖에 오는 공식 문법을 사용한다.
 
-`/skills` 명령어를 실행하면 현재 프로젝트에서 사용 가능한 모든 스킬 목록을 확인할 수 있습니다.
+````markdown
+현재 변경:
+!`git diff --stat`
+
+이 변경 목록을 참고해 검토 범위를 정합니다.
+````
+
+이 명령은 모델에 텍스트만 보여주는 것이 아니라 실제 실행된다. 환경 전체나 비밀을 출력하는 명령을 넣지 않는다.
+
+## 네임스페이스와 이식성
+
+프로젝트 스킬은 `name` 또는 스킬 디렉터리 이름으로 호출한다. 플러그인 스킬은 `/plugin-name:skill-name`으로 배포할 수 있다. 임의의 중첩 폴더를 항상 네임스페이스로 해석하지 않고 공식 이름 결정 표를 확인한다.
+
+Claude Code 전용 필드와 `!` 실행은 다른 Agent Skills 호스트에서 동일하게 동작하지 않을 수 있다. 공유 시 표준 필드와 호스트별 확장을 구분해 검증한다.

@@ -11,10 +11,13 @@ estimated_minutes: 20
 references:
   - title: "Permission modes — Anthropic 공식 문서"
     url: "https://code.claude.com/docs/en/permission-modes"
+    accessed: "2026-12-26"
   - title: "Common workflows — Anthropic 공식 문서"
     url: "https://code.claude.com/docs/en/common-workflows"
+    accessed: "2026-12-26"
   - title: "Agent SDK 비용·사용량 — Anthropic 공식 문서"
     url: "https://code.claude.com/docs/en/agent-sdk/cost-tracking"
+    accessed: "2026-12-26"
 ---
 
 ## 계획과 실행을 분리하는 이유
@@ -58,3 +61,22 @@ references:
 ~~~
 
 계획을 잘 세우는 핵심은 긴 계획을 만드는 일이 아니라, 실제 변경 전에 불확실성과 권한을 드러내는 것이다. Plan mode와 비용 관측을 함께 쓰면 작업을 작게 나누고, 검증 가능한 단위로 진행할 수 있다.
+
+## 실습과 검토 기준
+
+Plan mode로 의존성이 있는 두 파일의 수정 계획을 작성하세요. 읽기 전용 셸 명령은 허용될 수 있고 계획 파일은 작성할 수 있다는 점을 확인합니다. 일반 소스 변경은 실행 승인 후 수행합니다. 계획의 각 단계에 테스트나 diff 검증을 대응시키고, 검증할 수 없는 단계가 있으면 범위를 줄이세요.
+
+
+### 계획 승인 검토표
+
+| 항목 | 완료 조건 |
+| --- | --- |
+| 읽기 근거 | 계획이 실제 파일·의존성을 확인한 것인지 점검 |
+| 검증 | 각 구현 단계에 대응하는 테스트·diff 기준 확인 |
+| 예산 | 비용 초과·검증 실패 시 중단 또는 범위 축소 조건 명시 |
+
+검토표에서 확인하지 못한 항목은 완료 보고에 남기세요. 사용한 버전과 실행 환경을 함께 적으면 다른 환경에서 같은 결과를 확인하기 쉽습니다.
+
+## Plan과 실제 격리의 차이
+
+Plan은 일반 소스 편집을 제한하는 계획 흐름입니다. 현재 문서에서 Auto와 `useAutoModeDuringPlan`을 사용하면 분류기 승인 셸 명령도 실행할 수 있습니다. bypass 사용 가능 대화형 세션에는 별도 예외가 있습니다. 따라서 프롬프트의 “읽기만” 또는 Plan 선택을 OS 수준의 쓰기 차단으로 보지 말고, 엄격한 분석 작업은 가용 도구 목록과 파일·네트워크 격리를 함께 제한하세요.

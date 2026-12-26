@@ -11,12 +11,16 @@ estimated_minutes: 20
 references:
   - title: "Claude Code overview — Anthropic 공식 문서"
     url: "https://code.claude.com/docs/en/overview"
+    accessed: "2026-12-26"
   - title: "IDE integrations — Anthropic 공식 문서"
-    url: "https://code.claude.com/docs/en/ide-integrations"
+    url: "https://code.claude.com/docs/en/vs-code"
+    accessed: "2026-12-26"
   - title: "Remote Control — Anthropic 공식 문서"
     url: "https://code.claude.com/docs/en/remote-control"
+    accessed: "2026-12-26"
   - title: "Agent SDK overview — Anthropic 공식 문서"
     url: "https://code.claude.com/docs/en/agent-sdk/overview"
+    accessed: "2026-12-26"
 ---
 
 ## 작업 목적에 맞는 진입점
@@ -39,7 +43,9 @@ Claude Code는 한 가지 화면만을 뜻하지 않는다. 터미널에서 직�
 | CLI | 개발자·운영자 | 대화형 작업과 스크립트 연결 | 권한 모드와 출력 형식 |
 | IDE 통합 | 편집기 중심 개발자 | 코드·diff·프로젝트 문맥 | 지원 IDE·설치 버전 |
 | Claude Code on the web | 브라우저에서 작업을 시작하는 사용자 | 설치 전 빠른 접근 | 웹 환경의 연결·권한 범위 |
-| Remote Control | 다른 기기에서 로컬 세션을 이어가는 사용자 | 로컬 파일·MCP 환경 유지 | 연구 미리보기·작업공간 신뢰 |
+| Remote Control | 다른 기기에서 로컬 세션을 이어가는 사용자 | 로컬 파일·MCP 환경 유지 | 구독 로그인·로컬 프로세스 유지 |
+| Desktop 예약 | 로컬 반복 작업 사용자 | 앱의 지속 예약 관리 | 컴퓨터·앱 실행 상태 |
+| 클라우드 예약 작업 | 일정·API·GitHub 이벤트 자동화 사용자 | 노트북 종료 후에도 실행 | 연구 미리보기·연결 권한 |
 | Agent SDK | 제품·플랫폼 개발자 | 자체 UX·승인·배포 정책 | 앱이 보안·운영 책임을 짐 |
 
 ## CLI의 검증 가능한 기본 흐름
@@ -55,7 +61,7 @@ claude -p "현재 변경 내용을 읽고 테스트 위험만 요약해 주세�
 claude --permission-mode plan
 ~~~
 
-CLI 플래그는 버전별로 달라질 수 있으므로, 인수와 출력 형식은 실행 전에 claude --help와 CLI 레퍼런스로 확인한다. 문서화되지 않은 --add-file, --voice, --bg 같은 플래그나 이른바 Entrypoints SDK를 실제 사용법으로 제시하지 않는다.
+CLI 플래그는 버전별로 달라질 수 있으므로, 인수와 출력 형식은 실행 전에 claude --help와 CLI 레퍼런스로 확인한다. 공식 레퍼런스에 없는 플래그나 패키지는 사용하기 전에 지원 여부를 확인한다.
 
 ## 선택 원칙
 

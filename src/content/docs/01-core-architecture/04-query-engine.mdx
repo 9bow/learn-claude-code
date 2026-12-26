@@ -1,176 +1,68 @@
 ---
-title: "쿼리 엔진"
-description: "query.ts 모듈의 역할과 동작을 이해합니다. 스트리밍, 도구 디스패치, 예산 관리, 컴팩션 트리거를 살펴봅니다."
+title: "스트리밍 출력과 실행 예산"
+description: "CLI의 텍스트·JSON·스트리밍 JSON 출력을 선택할 수 있다"
 sidebar:
   order: 4
 learning_objectives:
-  - "쿼리 엔진이 토큰 스트리밍을 처리하는 방식을 설명할 수 있다"
-  - "maxResultSizeChars의 역할과 임시 파일 저장 메커니즘을 이해할 수 있다"
-  - "컴팩션이 언제 트리거되는지 설명할 수 있다"
+  - "CLI의 텍스트·JSON·스트리밍 JSON 출력을 선택할 수 있다"
+  - "공개 턴·비용 한도와 컨텍스트 관리를 구분할 수 있다"
 estimated_minutes: 25
 references:
-  - title: "Learn Claude Code"
-    url: "https://markdown.engineering/learn-claude-code"
+  - title: "headless"
+    url: "https://code.claude.com/docs/en/headless"
+    accessed: "2026-12-26"
+  - title: "cli-reference"
+    url: "https://code.claude.com/docs/en/cli-reference"
+    accessed: "2026-12-26"
+  - title: "model-config"
+    url: "https://code.claude.com/docs/en/model-config"
+    accessed: "2026-12-26"
 ---
 
-## 쿼리 엔진의 역할
+## 모델 응답을 프로그램에서 처리하기
 
-`query.ts` 는 에이전틱 루프에서 **모델과의 실제 통신** 을 담당하는 모듈입니다. 단순한 API 래퍼가 아니라 스트리밍 처리, 도구 디스패치, 예산 관리, 컨텍스트 포화 감지까지 담당하는 핵심 엔진입니다.
+Claude Code의 내부 파일 이름을 외부 통합의 계약으로 삼지 않는다. 단발 자동화는 공개 CLI의 `-p`, 출력 형식, 종료 상태를 사용하고, 승인 UI나 장기 세션 제어가 필요하면 Agent SDK를 사용한다.
 
-```
-[에이전틱 루프]
-      ↓ 대화 히스토리 전달
-[query.ts]
-      ↓ API 스트림 수신
-      ├─ 텍스트 블록 → 터미널 실시간 출력
-      ├─ tool_use 블록 → 도구 핸들러 디스패치
-      └─ 결과 수집 → 다음 API 호출 준비
-```
-
-## 실시간 토큰 스트리밍
-
-Claude Code는 모델 응답을 **스트리밍** 방식으로 수신합니다. API 응답이 완전히 도착하기 전에 터미널에 텍스트를 점진적으로 출력합니다.
-
-```typescript
-// 스트리밍 처리 흐름 (단순화)
-for await (const chunk of stream) {
-  if (chunk.type === 'content_block_delta') {
-    if (chunk.delta.type === 'text_delta') {
-      process.stdout.write(chunk.delta.text)  // 즉시 출력
-    } else if (chunk.delta.type === 'tool_use') {
-      accumulateToolInput(chunk.delta)        // 도구 입력 누적
-    }
-  }
-}
-```
-
-이 방식의 장점:
-- 긴 응답도 즉각적인 피드백 제공
-- 사용자가 원하지 않는 방향이면 일찍 중단 가능
-- 도구 파라미터가 완성되는 즉시 디스패치 준비
-
-### 출력 형식 옵션
-
-`--output-format` 플래그로 출력 형식을 제어합니다.
-
-| 형식 | 플래그 | 용도 |
-|------|--------|------|
-| `text` | 기본값 | 대화형 터미널 출력 |
-| `json` | `--output-format json` | 구조화된 단일 JSON |
-| `stream-json` | `--output-format stream-json` | 이벤트별 JSON 스트림 |
-
-`stream-json` 은 Claude Code를 프로그래밍 방식으로 제어할 때 유용합니다. 각 이벤트(텍스트, 도구 호출, 결과 등)가 별도 JSON 라인으로 출력됩니다.
-
-## 도구 디스패치
-
-모델이 `tool_use` 블록을 생성하면 쿼리 엔진이 적절한 도구 핸들러로 **디스패치** 합니다.
-
-```typescript
-// 도구 디스패치 (단순화)
-async function dispatchTool(toolUse: ToolUse): Promise<ToolResult> {
-  const tool = registeredTools.get(toolUse.name)
-  if (!tool) {
-    return { error: `Unknown tool: ${toolUse.name}` }
-  }
-
-  const permission = await tool.checkPermissions(toolUse.input)
-  if (permission === 'deny') {
-    return { error: 'Permission denied' }
-  }
-  if (permission === 'ask') {
-    const approved = await promptUser(toolUse)
-    if (!approved) return { error: 'User rejected' }
-  }
-
-  return tool.execute(toolUse.input)
-}
-```
-
-여러 `tool_use` 블록이 한 응답에 포함된 경우, 쿼리 엔진은 이를 **병렬로 실행** 할 수 있습니다. 단, 의존성이 있는 도구(예: Write 후 Read)는 순차 실행합니다.
-
-## 예산 관리
-
-쿼리 엔진은 턴당 소비되는 리소스를 추적합니다.
-
-### 토큰 예산
-
-| 항목 | 기본 제한 | 설명 |
-|------|----------|------|
-| 입력 토큰 | 모델별 상이 | 전체 컨텍스트 윈도우 크기 |
-| 출력 토큰 | 32,000 | 단일 응답 최대 길이 |
-| 턴당 도구 호출 | 무제한 | 단, 실용적 제한 있음 |
-
-### maxResultSizeChars
-
-도구 실행 결과가 **너무 크면** 컨텍스트 윈도우를 과도하게 소비합니다. `maxResultSizeChars` 속성이 이를 제한합니다.
-
-```typescript
-class BashTool {
-  maxResultSizeChars = 100_000  // 100KB 제한
-
-  async execute(input: BashInput): Promise<ToolResult> {
-    const output = await runCommand(input.command)
-
-    if (output.length > this.maxResultSizeChars) {
-      // 임시 파일에 저장
-      const tmpPath = await writeTempFile(output)
-      return {
-        content: `Output too large (${output.length} chars). Saved to: ${tmpPath}`,
-        truncated: true
-      }
-    }
-
-    return { content: output }
-  }
-}
-```
-
-초과 시 모델은 파일 경로를 받고, 필요하면 `Read` 도구로 내용을 확인할 수 있습니다.
-
-## 컴팩션 트리거
-
-대화가 길어지면 컨텍스트 윈도우가 포화 상태에 이릅니다. 쿼리 엔진은 **사용률을 모니터링** 하고 임계값 도달 시 컴팩션을 트리거합니다.
-
-```
-컨텍스트 사용률 모니터링
-       ↓
-  80% 도달 시 경고
-       ↓
-  90% 도달 시 자동 컴팩션
-       ↓
-  오래된 메시지를 요약으로 압축
-       ↓
-  원본은 디스크에 보존, 메모리에서는 요약만 유지
-```
-
-### 컴팩션 동작
-
-1. 가장 오래된 메시지들을 별도 API 호출로 요약
-2. 요약문이 원본 메시지들을 대체
-3. 최근 N개 메시지는 항상 전체 보존 (연속성 유지)
-4. 원본 트랜스크립트는 `~/.claude/` 에 그대로 보존
+| 출력 형식 | 목적 | 확인 항목 |
+| --- | --- | --- |
+| `text` | 사람이 읽을 요약 | 표준 출력과 종료 코드 |
+| `json` | 작업 결과 한 번에 파싱 | `type`, `subtype`, `result`, 사용량 |
+| `stream-json` | 실행 중 상태를 계속 처리 | 메시지 타입별 분기와 최종 result |
 
 ```bash
-# 컴팩션 수동 트리거
-/compact
-
-# 컴팩션 후 상태 확인 (컨텍스트 사용률 표시)
-# 터미널 UI 우측 상단에 표시됨
+claude -p --output-format json "현재 변경의 위험을 요약해 주세요." > result.json
+jq -r '.result' result.json
 ```
 
-## 쿼리 엔진 설정 튜닝
+`json`의 응답 텍스트는 `.content`라고 가정하지 않고 결과 메시지의 `.result`를 읽는다. 실패 subtype과 오류도 함께 처리해야 한다.
 
-```json
-// settings.json에서 조정 가능한 항목
-{
-  "maxTokens": 16000,
-  "compactionThreshold": 0.85,
-  "streamingEnabled": true
-}
+```bash
+claude -p --verbose --output-format stream-json \
+  --include-partial-messages "현재 프로젝트를 수정 없이 설명해 주세요."
 ```
 
-| 설정 | 추천값 | 이유 |
-|------|--------|------|
-| 컴팩션 임계값 낮춤 | 0.75 | 자주 컴팩션하여 품질 유지 |
-| maxResultSizeChars | 50,000 | 대용량 파일이 많은 프로젝트 |
-| 스트리밍 비활성화 | CI 환경 | 로그 파싱 용이 |
+`--include-partial-messages`는 부분 스트림 이벤트를 포함시킨다. `stream_event` 내부의 이벤트와 최종 `result` 메시지는 서로 다르므로, Messages API의 원시 이벤트가 항상 JSONL 최상위에 나온다고 가정하지 않는다.
+
+```text
+메시지 스트림 → 타입별 처리 → 사용자 화면·진행 로그
+                      └──── 최종 result → 성공·실패·예산 확인
+```
+
+## 실행 예산
+
+```bash
+claude -p --max-turns 8 --max-budget-usd 1.00 \
+  --output-format json "auth 모듈의 위험 요소를 조사해 주세요."
+```
+
+`--max-turns`는 비대화형 실행의 턴 수를, `--max-budget-usd`는 비대화형 실행의 비용 예산을 제한한다. 구독의 사용량 한도와 API 요금은 다른 체계다. 예산 종료를 정상 완료로 처리하지 않는다. 대규모 출력은 필요한 로그 범위만 가져오고, 저장된 파일이 있다면 존재와 내용을 직접 확인한다.
+
+## 컨텍스트 관리
+
+컨텍스트 크기와 출력 제한은 모델·제공자·버전에 따라 다르다. 자동 요약 시점을 고정된 80% 또는 90%라고 가르치지 않는다. `/context`로 사용 상태를 보고 `/compact`로 수동 요약한다. 현재 공식 문서는 `/autocompact`와 `--autocompact`로 자동 요약 창을 조절하는 방법도 설명한다. 모델별로 저장하는 동작은 v2.1.288 이상을 요구하므로 설치 버전을 먼저 확인한다.
+
+`maxResultSizeChars`, `compactionThreshold`, `streamingEnabled` 같은 추정 내부 필드를 `settings.json` 설정으로 제시하지 않는다. 큰 파일 하나가 계속 컨텍스트를 채우면 파일·로그 범위를 줄이는 것이 먼저다.
+
+## 검증 연습
+
+동일한 읽기 전용 요청을 text와 json으로 실행해 본다. 두 결과에서 요약뿐 아니라 종료 상태와 사용량도 비교한다. 오류가 난 결과를 `.result`만 읽어서 성공으로 보고하지 않도록 파서를 설계한다.

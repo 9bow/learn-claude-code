@@ -1,244 +1,87 @@
 ---
 title: "테마와 키바인딩"
-description: "Claude Code의 Vim 모드, 커스텀 키바인딩, 테마 설정 방법을 학습합니다."
+description: "공식 테마·Vim 명령과 컨텍스트별 키바인딩을 설정할 수 있다"
 sidebar:
   order: 5
 learning_objectives:
-  - "Vim 모드와 커스텀 키바인딩 설정 방법을 설명할 수 있다"
-  - "주요 키보드 단축키를 활용하여 Claude Code를 효율적으로 사용할 수 있다"
-  - "테마와 스타일링 옵션을 적용하는 방법을 안다"
-estimated_minutes: 20
+  - "공식 테마·Vim 명령과 컨텍스트별 키바인딩을 설정할 수 있다"
+  - "터미널 키 충돌과 실제 액션 이름을 확인할 수 있다"
+estimated_minutes: 25
 references:
-  - title: "Learn Claude Code"
-    url: "https://markdown.engineering/learn-claude-code"
+  - title: "interactive-mode"
+    url: "https://code.claude.com/docs/en/interactive-mode"
+    accessed: "2026-12-26"
+  - title: "keybindings"
+    url: "https://code.claude.com/docs/en/keybindings"
+    accessed: "2026-12-26"
+  - title: "settings"
+    url: "https://code.claude.com/docs/en/settings"
+    accessed: "2026-12-26"
 ---
 
-import { Aside } from '@astrojs/starlight/components';
+## 공개 UI 설정
+
+대화형 `/theme`로 테마를, `/vim`으로 입력 편집 모드를 선택한다. UI 옵션은 `/config`와 설정 레퍼런스로 확인한다. 문서에 없는 `colorScheme`, `colors`, `vim: true` 같은 임의 JSON 키를 예제로 추가하지 않는다.
+
+Vim 모드는 프롬프트 입력 편집의 Normal·Insert 동작 등에 적용된다. 코드 파일이 Vim에서 자동으로 열리는 뜻이 아니다. 지원하는 동작은 현재 공식 표를 확인한다.
+
+## 키바인딩 파일
+
+`/keybindings`로 `~/.claude/keybindings.json`을 편집한다. 이 파일은 `context`와 `bindings`를 포함한 객체 구조를 사용한다.
+
+```json
+{
+  "$schema": "https://www.schemastore.org/claude-code-keybindings.json",
+  "bindings": [{
+    "context": "Chat",
+    "bindings": {
+      "ctrl+enter": "chat:submit"
+    }
+  }]
+}
+```
+
+이 예시는 터미널이 Ctrl+Enter를 구분해 전송하는 경우 사용한다. 임의의 `command: submit` 배열 대신 현재 레퍼런스의 정확한 `namespace:action` 이름을 쓴다.
+
+| 컨텍스트 | 사용 위치 |
+| --- | --- |
+| Global | 앱 전역 |
+| Chat | 입력창 |
+| Confirmation | 승인 다이얼로그 |
+| Transcript | 대화 상세 보기 |
+| Settings | 설정 화면 |
+
+## 기본 동작 확인
+
+| 키 | 용도 |
+| --- | --- |
+| Enter | 입력 제출 |
+| Esc | 실행 중단 |
+| Ctrl+C | 입력·실행 취소, 상황별 종료 |
+| Ctrl+D | 종료 |
+| Ctrl+O | 상세 대화 보기 |
+| Ctrl+R | 입력 이력 검색 |
+| Shift+Tab | 권한 모드 전환 |
+| Esc 두 번 | 되돌리기 흐름 |
+
+Shift+Enter 같은 멀티라인 키는 터미널별 지원을 확인한다. `/terminal-setup`으로 필요한 설정을 점검하고, 키 충돌이 있으면 터미널 자체 바인딩과 비교한다.
+
+## 설정 확인 연습
+
+키바인딩 하나만 바꾸고 해당 컨텍스트에서 동작하는지 확인한다. 잘못된 액션이나 충돌은 공식 검증 설명을 참고한다. 키바인딩 변경이 실제 파일·명령 실행 권한을 넓히지 않는지 별도 확인한다. CI에서는 UI 테마 대신 `-p --output-format json`을 사용한다.
+
+## 단축키가 작동하지 않을 때
+
+같은 키를 눌러도 입력창과 승인 창이 해석하는 동작은 다르다. 줄바꿈을 원했는데 메시지가 바로 전송됐다면, 실제 작업 요청 대신 의미 없는 짧은 문장으로 재현한다. 설정 파일은 저장하면 변경을 감지하므로 여러 키를 한꺼번에 바꾸지 말고 한 항목씩 비교한다.
+
+| 증상 | 확인할 것 |
+| --- | --- |
+| 창 전환 등 다른 동작이 일어난다 | 운영체제나 터미널이 해당 키를 먼저 처리하는지 확인한다 |
+| 입력창에서만 반응한다 | 설정이 `Chat`에만 등록되어 있는지 확인한다 |
+| 저장 직후 경고가 나온다 | JSON 구조와 현재 버전이 지원하는 액션 이름을 확인한다 |
+
+원래 키를 비활성화하기 전에 대체 키를 먼저 시험한다. 입력을 취소하는 키와 실행을 승인하는 키가 겹치지 않는지 살피고, 실습 후에는 바꾼 항목만 원래대로 복구한다. 다른 사람에게 설정을 공유할 때는 터미널 종류와 운영체제, 테스트한 컨텍스트도 함께 기록한다.
+
 import Quiz from '../../../components/learning/Quiz';
-
-Claude Code는 다양한 사용자 인터페이스 커스터마이즈를 지원합니다. Vim 스타일 키바인딩부터 커스텀 단축키, 테마까지 개인 워크플로우에 맞게 조정할 수 있습니다.
-
-## Vim 모드
-
-Vim 사용자를 위한 vi 스타일 키바인딩 지원입니다. 입력창에서 Vim의 Normal/Insert 모드 전환이 가능합니다.
-
-### 활성화
-
-```json
-// ~/.claude/settings.json
-{
-  "vim": true
-}
-```
-
-또는 세션 중에 `/vim` 명령어로 토글합니다.
-
-### Vim 모드 동작
-
-```
-Insert 모드 (기본)
-  → 일반 텍스트 입력
-  → Esc → Normal 모드로 전환
-
-Normal 모드
-  → h/j/k/l: 커서 이동
-  → w/b: 단어 단위 이동
-  → 0/$: 행 처음/끝으로 이동
-  → dd: 현재 행 삭제
-  → i/a: Insert 모드로 전환
-  → /: 텍스트 검색
-```
-
-Vim 모드는 입력창(프롬프트 편집)에만 적용됩니다. Claude의 응답 출력에는 적용되지 않습니다.
-
-## 커스텀 키바인딩
-
-`~/.claude/keybindings.json` 파일에서 키바인딩을 설정합니다.
-
-### 기본 구조
-
-```json
-// ~/.claude/keybindings.json
-[
-  {
-    "key": "ctrl+shift+c",
-    "command": "clear-context",
-    "description": "컨텍스트 초기화"
-  },
-  {
-    "key": "ctrl+shift+m",
-    "command": "toggle-memory",
-    "description": "메모리 에디터 토글"
-  }
-]
-```
-
-### 코드 단축키 예시
-
-```json
-[
-  {
-    "key": "ctrl+enter",
-    "command": "submit",
-    "description": "멀티라인 입력 제출"
-  },
-  {
-    "key": "alt+up",
-    "command": "history-prev",
-    "description": "이전 입력 히스토리"
-  },
-  {
-    "key": "alt+down",
-    "command": "history-next",
-    "description": "다음 입력 히스토리"
-  },
-  {
-    "key": "ctrl+k",
-    "command": "clear-line",
-    "description": "현재 입력 행 삭제"
-  }
-]
-```
-
-<Aside type="tip">
-키바인딩 충돌이 발생하면 터미널 자체의 단축키와 겹치는지 확인하세요. `ctrl+c`, `ctrl+z` 등은 터미널이 먼저 처리하므로 재정의할 수 없습니다.
-</Aside>
-
-## 기본 키보드 단축키
-
-설정 없이 기본으로 제공되는 단축키입니다.
-
-### 실행 제어
-
-| 단축키 | 동작 |
-|--------|------|
-| `Ctrl+C` | 현재 실행 중단, 도구 취소 |
-| `Ctrl+D` | 세션 종료 |
-| `Enter` | 단일 행 입력 제출 |
-| `Shift+Enter` | 멀티라인 입력 (줄바꿈) |
-
-### 탐색
-
-| 단축키 | 동작 |
-|--------|------|
-| `↑` / `↓` | 입력 히스토리 탐색 |
-| `Ctrl+A` | 행 처음으로 이동 |
-| `Ctrl+E` | 행 끝으로 이동 |
-| `Ctrl+W` | 단어 단위 삭제 |
-| `Ctrl+U` | 커서 앞 전체 삭제 |
-
-### 트랜스크립트 및 기록
-
-| 단축키 | 동작 |
-|--------|------|
-| `Ctrl+O` | 대화 트랜스크립트 열기 |
-| `Ctrl+R` | 히스토리 검색 (reverse-i-search) |
-
-## 풀스크린 모드
-
-```bash
-claude --fullscreen
-```
-
-터미널 전체 화면을 활용하는 모드입니다. 일반 터미널 출력과 완전히 분리된 공간에서 Claude Code가 실행됩니다. 다른 명령어 출력이 Claude 대화를 방해하지 않습니다.
-
-## 테마와 스타일링
-
-### 색상 테마
-
-```json
-// ~/.claude/settings.json
-{
-  "theme": "dark",       // "dark" | "light" | "auto"
-  "colorScheme": "monokai"
-}
-```
-
-`auto`로 설정하면 터미널의 배경색을 감지하여 자동으로 dark/light를 선택합니다.
-
-### 출력 색상 비활성화
-
-```bash
-# ANSI 색상 코드를 지원하지 않는 환경
-NO_COLOR=1 claude
-
-# 또는 설정 파일로
-# { "colors": false }
-```
-
-### 코드 하이라이팅
-
-Claude가 코드 블록을 출력할 때 언어에 맞는 문법 강조가 적용됩니다.
-
-```typescript
-// 이런 코드는 TypeScript 문법으로 색상 강조됨
-function greet(name: string): string {
-  return `Hello, ${name}!`
-}
-```
-
-지원 언어: TypeScript, JavaScript, Python, Rust, Go, Java, C/C++, Shell 등 주요 언어
-
-## 설정 파일 전체 구조
-
-모든 UI 관련 설정을 한 파일에서 관리합니다.
-
-```json
-// ~/.claude/settings.json
-{
-  "vim": false,
-  "theme": "auto",
-  "colors": true,
-  "fullscreen": false,
-  "notifications": {
-    "permission_prompt": true,
-    "idle_alert": true,
-    "idle_timeout_seconds": 30
-  },
-  "keybindings": {
-    "submit": "enter",
-    "multiline": "shift+enter",
-    "abort": "ctrl+c"
-  }
-}
-```
-
-## 워크플로우별 권장 설정
-
-### 빠른 코드 편집
-
-```json
-{
-  "vim": true,
-  "theme": "dark",
-  "permissions": {
-    "defaultMode": "acceptEdits"
-  }
-}
-```
-
-### 탐색/분석 세션
-
-```json
-{
-  "vim": false,
-  "permissions": {
-    "defaultMode": "plan"
-  },
-  "notifications": {
-    "idle_alert": true,
-    "idle_timeout_seconds": 60
-  }
-}
-```
-
-### CI/자동화
-
-```bash
-# 색상과 UI 없이 순수 텍스트 출력
-NO_COLOR=1 claude --print --output-format json
-```
-
----
 
 <Quiz client:load section="06-interface-ui" />

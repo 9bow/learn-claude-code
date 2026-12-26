@@ -1,208 +1,74 @@
 ---
-title: "도구 확장과 커스텀 도구"
-description: "Claude Code의 도구 인터페이스를 구현하여 커스텀 도구를 만드는 방법과 특수 내장 도구를 이해합니다."
+title: "MCP와 SDK로 도구 확장하기"
+description: "공개 MCP와 Agent SDK를 통한 도구 확장 경로를 구분할 수 있다"
 sidebar:
   order: 6
 learning_objectives:
-  - "도구 인터페이스의 필수 및 선택 메서드를 모두 설명할 수 있다"
-  - "MCP 도구 네이밍 패턴을 이해하고 올바르게 참조할 수 있다"
-  - "TodoWrite와 NotebookEdit의 사용 시점을 구분할 수 있다"
-estimated_minutes: 30
+  - "공개 MCP와 Agent SDK를 통한 도구 확장 경로를 구분할 수 있다"
+  - "커스텀 도구의 입력 검증·인증·결과 범위를 설계할 수 있다"
+estimated_minutes: 25
 references:
-  - title: "Learn Claude Code"
-    url: "https://markdown.engineering/learn-claude-code"
+  - title: "mcp"
+    url: "https://code.claude.com/docs/en/mcp"
+    accessed: "2026-12-26"
+  - title: "agent-sdk/custom-tools"
+    url: "https://code.claude.com/docs/en/agent-sdk/custom-tools"
+    accessed: "2026-12-26"
+  - title: "plugins"
+    url: "https://code.claude.com/docs/en/plugins"
+    accessed: "2026-12-26"
+  - title: "tools-reference"
+    url: "https://code.claude.com/docs/en/tools-reference"
+    accessed: "2026-12-26"
 ---
 
-## 도구 확장 개요
+## 공개 확장 경로
 
-Claude Code의 도구 시스템은 확장 가능하도록 설계되어 있습니다. 공통 인터페이스를 구현하면 내장 도구와 동일한 방식으로 동작하는 커스텀 도구를 만들 수 있습니다.
+Claude Code의 내부 `Tool` 클래스를 구현해 등록하는 방식은 지원되는 사용자 확장 API로 제시하지 않는다. CLI에 새 도구를 연결하려면 MCP 서버를 사용한다. 애플리케이션 안의 Agent SDK에서는 공식 `tool()`과 `createSdkMcpServer()`로 자체 프로세스 도구를 정의할 수 있다.
 
-## 도구 인터페이스 전체 구조
-
-```typescript
-interface Tool<TInput = unknown, TOutput = unknown> {
-  // ── 필수: 식별 정보 ──────────────────────────────
-  name: string
-  // 모델이 읽는 설명 — 언제 이 도구를 사용할지 명확히 서술
-  description: string
-  // JSON Schema로 정의된 입력 파라미터
-  parameters: {
-    type: 'object'
-    properties: Record<string, JSONSchemaProperty>
-    required: string[]
-  }
-
-  // ── 필수: 핵심 실행 ──────────────────────────────
-  execute(input: TInput, context: ToolContext): Promise<TOutput>
-
-  // ── 선택: 권한 평가 ──────────────────────────────
-  // 미구현 시 기본값: 'ask'
-  checkPermissions?(input: TInput): Promise<'allow' | 'ask' | 'deny'>
-
-  // ── 선택: 활성화 조건 ────────────────────────────
-  // 미구현 시 기본값: true
-  isEnabled?(): boolean
-
-  // ── 선택: 결과 크기 제한 ─────────────────────────
-  // 초과 시 임시 파일에 저장하고 경로 반환
-  maxResultSizeChars?: number
-}
+```text
+CLI → MCP 클라이언트 → 검토한 MCP 서버 → 외부 기능
+앱  → Agent SDK → SDK MCP 서버 → 앱의 도구 핸들러
 ```
 
-### 커스텀 도구 구현 예시
+| 목적 | 방법 | 구현 책임 |
+| --- | --- | --- |
+| 외부 데이터 조회 | MCP 서버 | 서버 인증·도구 입력 검증 |
+| 앱 내부 기능 제공 | SDK 커스텀 도구 | 핸들러와 앱의 권한 경계 |
+| 작업 방법 전달 | Skill | 지침과 필요한 도구 구분 |
+| 확장 묶음 배포 | Plugin | 스킬·에이전트·훅·MCP 구성 검토 |
 
-```typescript
-// 데이터베이스 쿼리 도구 예시
-class DatabaseQueryTool implements Tool {
-  name = 'DatabaseQuery'
-  description = `로컬 SQLite 데이터베이스에 SQL 쿼리를 실행합니다.
-    SELECT 쿼리만 허용됩니다. 데이터 변경(INSERT/UPDATE/DELETE)은 불가합니다.`
+## 프로젝트 MCP 예시
 
-  parameters = {
-    type: 'object' as const,
-    properties: {
-      query: {
-        type: 'string',
-        description: 'SELECT SQL 쿼리'
-      },
-      database: {
-        type: 'string',
-        description: '데이터베이스 파일 경로'
-      }
-    },
-    required: ['query', 'database']
-  }
-
-  maxResultSizeChars = 50_000
-
-  async checkPermissions(input: { query: string }) {
-    // SELECT만 허용
-    const isSelect = input.query.trim().toUpperCase().startsWith('SELECT')
-    return isSelect ? 'allow' : 'deny'
-  }
-
-  isEnabled(): boolean {
-    // sqlite3 바이너리가 있을 때만 활성화
-    return existsSync('/usr/bin/sqlite3')
-  }
-
-  async execute(input: { query: string; database: string }) {
-    const result = await runSQLite(input.database, input.query)
-    return { rows: result, count: result.length }
-  }
-}
-```
-
-## 특수 내장 도구
-
-### NotebookEdit
-
-Jupyter 노트북(`.ipynb`)을 **셀 수준** 으로 편집합니다. 일반 Edit 도구는 JSON 구조를 직접 수정해야 하지만, NotebookEdit은 노트북 구조를 이해하고 셀 단위로 작업합니다.
-
-```typescript
-// 새 셀 삽입
-{
-  notebook_path: "/analysis/data.ipynb",
-  new_source: "import pandas as pd\ndf = pd.read_csv('data.csv')",
-  cell_type: "code",
-  insert_after: 2  // 3번째 셀 다음에 삽입
-}
-
-// 기존 셀 교체
-{
-  notebook_path: "/analysis/data.ipynb",
-  new_source: "# 수정된 분석 코드\ndf.describe()",
-  cell_index: 5  // 6번째 셀을 교체
-}
-
-// 셀 삭제
-{
-  notebook_path: "/analysis/data.ipynb",
-  cell_index: 3,
-  delete: true
-}
-```
-
-| 작업 | 파라미터 | 설명 |
-|------|----------|------|
-| 삽입 | `insert_after` + `new_source` | 지정 셀 다음에 삽입 |
-| 교체 | `cell_index` + `new_source` | 지정 셀 내용 교체 |
-| 삭제 | `cell_index` + `delete: true` | 지정 셀 제거 |
-
-### TodoWrite
-
-세션 내 **영속적 태스크 목록** 을 관리합니다. 복잡한 다단계 작업을 진행할 때 진행 상황을 추적하고, 사용자와 진행 상태를 공유하는 데 사용됩니다.
-
-```typescript
-// 태스크 목록 생성 및 업데이트
-{
-  todos: [
-    {
-      id: "1",
-      content: "src/auth.ts의 버그 재현",
-      status: "completed",
-      priority: "high"
-    },
-    {
-      id: "2",
-      content: "수정 사항 구현",
-      status: "in_progress",
-      priority: "high"
-    },
-    {
-      id: "3",
-      content: "테스트 작성",
-      status: "pending",
-      priority: "medium"
-    }
-  ]
-}
-```
-
-**status 값:**
-
-| 값 | 의미 | 표시 |
-|----|------|------|
-| `pending` | 아직 시작 안 함 | ○ |
-| `in_progress` | 현재 진행 중 | ◐ |
-| `completed` | 완료 | ● |
-
-TodoWrite는 대화형 UI에서 실시간으로 업데이트되어 사용자가 진행 상황을 즉시 파악할 수 있습니다.
-
-## MCP 도구 네이밍 패턴
-
-MCP 서버에서 제공하는 도구는 고유한 네임스페이스 패턴을 따릅니다.
-
-```
-mcp__<서버명>__<도구명>
-```
+다음은 팀이 직접 검토한 서버를 등록하는 `.mcp.json` 예시다. 예시 경로의 서버 코드는 별도로 구현해야 한다.
 
 ```json
-// settings.json MCP 서버 설정
 {
   "mcpServers": {
-    "filesystem": {
-      "command": "npx",
-      "args": ["-y", "@modelcontextprotocol/server-filesystem", "/tmp"]
-    },
-    "github": {
-      "command": "npx",
-      "args": ["-y", "@modelcontextprotocol/server-github"]
+    "catalog": {
+      "command": "node",
+      "args": ["./tools/catalog-mcp/dist/server.js"]
     }
   }
 }
 ```
 
-위 설정으로 등록되는 도구 이름:
+서버의 `lookup_item` 도구는 `mcp__catalog__lookup_item` 같은 이름으로 참조된다. 실제 서버와 도구 이름은 `/mcp`에서 확인한다. 서버 전체 허용보다 필요한 개별 읽기 도구부터 허용한다.
 
-| MCP 서버 | 원래 도구명 | Claude Code 내 이름 |
-|----------|-----------|-------------------|
-| filesystem | `read_file` | `mcp__filesystem__read_file` |
-| filesystem | `write_file` | `mcp__filesystem__write_file` |
-| github | `create_issue` | `mcp__github__create_issue` |
-| github | `list_prs` | `mcp__github__list_prs` |
+## 읽기 전용 도구도 구현으로 강제하기
 
-서버명에 하이픈이 있으면 언더스코어로 변환됩니다. (`my-server` → `mcp__my_server__tool`)
+데이터베이스 조회 도구에서 SQL이 `SELECT`로 시작하는지만 검사하면 안전하지 않다. 여러 문장, 함수 호출, 권한 있는 연결 같은 경로가 남는다. 학습용 읽기 도구는 읽기 전용 데이터베이스 역할, 매개변수화된 고정 질의, 행 수와 실행 시간 한도를 사용한다.
+
+```text
+입력 검증 → 고정된 조회 함수 → 읽기 전용 계정
+          → 결과 수·필드 제한 → 출처와 오류 반환
+```
+
+도구 설명은 무엇을 하는지 전달할 뿐 강제 정책이 아니다. 정책 위반 입력, 인증 실패, 큰 결과, 중복 호출을 별도로 검증한다. 비밀과 원문 로그를 도구 응답에 포함하지 않는다.
+
+## 특수 도구는 현재 스키마로
+
+NotebookEdit는 노트북 셀을 편집하는 도구다. 셀 식별자와 `edit_mode` 등의 실제 입력은 설치 버전의 공개 SDK 레퍼런스를 확인한다. 임의의 `insert_after`, `delete: true`를 CLI의 공개 API처럼 호출하지 않는다. 작업 목록 도구도 모델별로 `TaskCreate` 계열 또는 `TodoWrite`가 제공될 수 있으므로 특정 하나를 모든 환경의 고정 도구로 가정하지 않는다.
 
 import Quiz from '../../../components/learning/Quiz';
 

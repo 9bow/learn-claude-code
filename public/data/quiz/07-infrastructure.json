@@ -4,22 +4,27 @@
   "questions": [
     {
       "id": "q1",
-      "question": "Claude Code의 설정 파일 계층에서 가장 높은 우선순위를 갖는 파일은?",
+      "question": "일반 설정에서 가장 높은 우선순위는?",
       "options": [
-        "~/.claude/settings.json (글로벌 설정)",
-        ".claude/settings.json (프로젝트 설정)",
-        ".claude/settings.local.json (로컬 설정)",
-        "모두 동일한 우선순위"
+        "조직 관리 정책",
+        "프로젝트 공유",
+        "사용자",
+        "프로젝트 로컬"
       ],
-      "answer": 2,
-      "explanation": ".claude/settings.local.json은 개인 로컬 설정으로 가장 높은 우선순위를 가집니다. 이후 프로젝트 설정, 글로벌 설정 순으로 우선순위가 낮아집니다."
+      "answer": 0,
+      "explanation": "관리 정책은 CLI·로컬·프로젝트·사용자보다 우선합니다."
     },
     {
       "id": "q2",
-      "question": "Claude Code의 훅 시스템이 지원하는 이벤트 수는 대략 몇 개인가요?",
-      "options": ["5개 이상", "10개 이상", "20개 이상", "50개 이상"],
-      "answer": 2,
-      "explanation": "Claude Code의 훅 시스템은 PreToolUse, PostToolUse, Stop 등 20개 이상의 이벤트를 지원하여 세밀한 자동화가 가능합니다."
+      "question": "훅 입력을 받는 공식 경로는?",
+      "options": [
+        "표준 입력의 이벤트 JSON",
+        "CLAUDE_TOOL_INPUT 환경 변수",
+        "항상 첫 CLI 인자",
+        "가상의 FILE_PATH 전역"
+      ],
+      "answer": 0,
+      "explanation": "명령 훅은 이벤트별 JSON 스키마를 읽습니다."
     },
     {
       "id": "q3",
@@ -71,15 +76,15 @@
     },
     {
       "id": "q7",
-      "question": "네임스페이스 스킬(Namespaced Skill)의 형식은?",
+      "question": "플러그인 스킬 호출 이름은?",
       "options": [
-        "skill-name",
-        "namespace/skill-name",
-        "namespace:skill-name",
-        "namespace.skill-name"
+        "/플러그인:스킬",
+        "/디렉터리:스킬 자동",
+        "--plugin-skill",
+        "@skill"
       ],
-      "answer": 2,
-      "explanation": "네임스페이스 스킬은 namespace:skill-name 형식을 사용합니다. 예를 들어 oh-my-claudecode:autopilot처럼 조직/패키지명으로 스킬을 그룹화합니다."
+      "answer": 0,
+      "explanation": "플러그인은 이름 공간을 제공하며 임의 디렉터리가 같은 규칙을 갖지는 않습니다."
     },
     {
       "id": "q8",
@@ -95,15 +100,15 @@
     },
     {
       "id": "q9",
-      "question": "Claude Code에서 환경 변수 ANTHROPIC_API_KEY의 역할은?",
+      "question": "ANTHROPIC_API_KEY는 어느 인증 경로에 쓰이는가?",
       "options": [
-        "Claude Code를 활성화하는 라이선스 키",
-        "Anthropic API에 인증하는 API 키",
-        "암호화 키",
-        "세션 식별자"
+        "Claude API 키 인증",
+        "모든 구독 사용자 필수",
+        "MCP OAuth만",
+        "Git 인증"
       ],
-      "answer": 1,
-      "explanation": "ANTHROPIC_API_KEY는 Anthropic의 Claude API에 인증하기 위한 API 키입니다. 이 환경 변수가 설정되어야 Claude 모델과 통신할 수 있습니다."
+      "answer": 0,
+      "explanation": "구독 로그인과 API·제공자 인증은 별개입니다."
     },
     {
       "id": "q10",

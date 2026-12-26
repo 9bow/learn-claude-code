@@ -4,10 +4,15 @@
   "questions": [
     {
       "id": "q1",
-      "question": "Claude Code의 도구 카테고리는 몇 가지로 분류되나요?",
-      "options": ["3가지", "5가지", "7가지", "10가지"],
-      "answer": 1,
-      "explanation": "Claude Code의 도구는 파일 조작, 실행, 검색, 웹, 에이전트의 5가지 카테고리로 분류됩니다."
+      "question": "도구 가용 목록은 어디서 확인해야 하는가?",
+      "options": [
+        "현재 공식 도구 레퍼런스와 세션",
+        "고정 카테고리 수",
+        "내부 Tool 클래스",
+        "과거 스크린샷만"
+      ],
+      "answer": 0,
+      "explanation": "플랫폼·모델·모드에 따라 가용 도구가 달라집니다."
     },
     {
       "id": "q2",
@@ -23,53 +28,63 @@
     },
     {
       "id": "q3",
-      "question": "Bash 도구에서 보안상 기본적으로 차단되는 명령어 유형은?",
+      "question": "셸 보안의 한계로 맞는 것은?",
       "options": [
-        "파일 읽기 명령어(cat, less)",
-        "네트워크 접근 및 권한 상승 명령어(sudo, curl 일부)",
-        "디렉터리 탐색 명령어(ls, pwd)",
-        "텍스트 처리 명령어(grep, awk)"
+        "문자열 허용 규칙만으로 스크립트의 모든 부작용을 제한하지 못한다",
+        "권한 우회가 OS 격리",
+        "rm은 모든 환경에서 영구 차단",
+        "프롬프트만으로 강제 격리"
       ],
-      "answer": 1,
-      "explanation": "Bash 도구는 보안을 위해 권한 상승(sudo), 특정 네트워크 명령어 등을 제한합니다. 실행 전 checkPermissions로 권한을 검사합니다."
+      "answer": 0,
+      "explanation": "권한 정책과 파일·네트워크 격리를 함께 설계합니다."
     },
     {
       "id": "q4",
-      "question": "Glob 도구의 주요 용도는 무엇인가요?",
+      "question": "현재 macOS에서 파일 검색을 설계할 때 맞는 것은?",
       "options": [
-        "파일 내용을 검색한다",
-        "파일 이름 패턴으로 파일 목록을 찾는다",
-        "파일을 압축한다",
-        "파일 권한을 변경한다"
+        "Glob·Grep 가용 여부를 확인하고 Bash 검색도 검토한다",
+        "Glob가 항상 기본 제공",
+        "검색은 파일 수정",
+        "검색 결과는 늘 전체 파일"
       ],
-      "answer": 1,
-      "explanation": "Glob 도구는 **/*.ts, src/**/*.json 같은 glob 패턴을 사용하여 파일 이름 기준으로 파일 목록을 찾습니다. 내용 검색은 Grep 도구가 담당합니다."
+      "answer": 0,
+      "explanation": "현재 도구 목록은 플랫폼별로 다를 수 있습니다."
     },
     {
       "id": "q5",
-      "question": "도구 결과의 최대 크기를 제한하는 설정 값 이름은 무엇인가요?",
-      "options": ["maxOutputBytes", "maxResultSizeChars", "outputLimit", "resultMaxLength"],
-      "answer": 1,
-      "explanation": "maxResultSizeChars는 도구 실행 결과의 최대 문자 수를 제한하는 설정으로, 과도하게 큰 출력이 컨텍스트 창을 채우는 것을 방지합니다."
+      "question": "큰 도구 결과를 다루는 적절한 방법은?",
+      "options": [
+        "검색 범위를 줄이고 필요한 부분을 다시 읽는다",
+        "가상의 maxResultSizeChars 설정",
+        "항상 무제한 붙이기",
+        "잘린 내용을 성공으로 간주"
+      ],
+      "answer": 0,
+      "explanation": "문서화되지 않은 공통 제한 설정을 가정하지 않습니다."
     },
     {
       "id": "q6",
-      "question": "도구 실행 전 호출되는 권한 확인 함수 이름은 무엇인가요?",
-      "options": ["validatePermission()", "checkPermissions()", "verifyAccess()", "authorizeAction()"],
-      "answer": 1,
-      "explanation": "checkPermissions()는 도구 실행 전에 현재 권한 모드와 규칙을 확인하여 해당 작업이 허용되는지 검사하는 함수입니다."
+      "question": "실행 전에 적용되는 공개 제어는?",
+      "options": [
+        "권한 모드·규칙·훅",
+        "checkPermissions 함수 직접 호출",
+        "도구 설명만",
+        "UI 테마"
+      ],
+      "answer": 0,
+      "explanation": "공개 정책을 사용하며 내부 함수 이름을 계약으로 삼지 않습니다."
     },
     {
       "id": "q7",
-      "question": "환경 변수 CLAUDE_CODE_SIMPLE=1을 설정하면 어떤 효과가 있나요?",
+      "question": "읽기 전용 내장 도구 표면을 제한하는 CLI 옵션은?",
       "options": [
-        "Claude Code를 더 빠르게 실행한다",
-        "복잡한 에이전트 기능을 비활성화하고 단순 모드로 실행한다",
-        "디버그 로그를 활성화한다",
-        "모든 권한 확인을 건너뛴다"
+        "--tools",
+        "--allowedTools만",
+        "--print만",
+        "--output-format json만"
       ],
-      "answer": 1,
-      "explanation": "CLAUDE_CODE_SIMPLE=1은 복잡한 에이전트 기능과 일부 고급 도구를 비활성화하여 단순하고 가벼운 모드로 Claude Code를 실행하게 합니다."
+      "answer": 0,
+      "explanation": "allowedTools는 사전 승인이고 tools는 가용 내장 도구 목록을 제한합니다."
     },
     {
       "id": "q8",
@@ -97,15 +112,15 @@
     },
     {
       "id": "q10",
-      "question": "TodoWrite 도구의 주요 목적은 무엇인가요?",
+      "question": "작업 목록을 관찰할 때 적절한 판단은?",
       "options": [
-        "외부 todo 앱과 동기화한다",
-        "현재 세션에서 진행 중인 작업 목록을 추적하고 관리한다",
-        "파일 시스템에 todo 파일을 생성한다",
-        "팀 협업을 위한 할 일 목록을 공유한다"
+        "모델·버전별 가용 도구를 확인한다",
+        "TodoWrite가 모든 모델의 고정 도구",
+        "목록 완료가 테스트 통과",
+        "목록이 파일 복구"
       ],
-      "answer": 1,
-      "explanation": "TodoWrite 도구는 현재 세션에서 진행 중인 작업을 추적하고, 단계별 진행 상황을 pending/in_progress/completed 상태로 관리합니다."
+      "answer": 0,
+      "explanation": "Task 계열과 TodoWrite 등은 현재 레퍼런스에서 확인합니다."
     },
     {
       "id": "q11",
@@ -121,15 +136,15 @@
     },
     {
       "id": "q12",
-      "question": "Grep 도구가 Bash에서 grep 명령어를 직접 실행하는 것보다 나은 이유는?",
+      "question": "검색 결과를 근거로 사용할 때 필요한 후속 작업은?",
       "options": [
-        "더 많은 정규식 패턴을 지원한다",
-        "권한 처리, 결과 크기 제한, 파일 타입 필터링이 최적화되어 있다",
-        "더 빠른 속도를 제공한다",
-        "바이너리 파일도 검색할 수 있다"
+        "주변 함수와 호출부를 읽어 의미를 확인한다",
+        "한 줄 일치만으로 수정",
+        "결과 없음은 기능 없음",
+        "항상 전체 저장소 재작성"
       ],
-      "answer": 1,
-      "explanation": "Grep 도구는 Claude Code의 권한 시스템과 통합되고, maxResultSizeChars 제한을 적용하며, 파일 타입 필터링 등이 최적화되어 있어 직접 grep 명령어보다 안전하고 편리합니다."
+      "answer": 0,
+      "explanation": "검색은 후보 위치를 찾으며 동작 판단에는 맥락이 필요합니다."
     }
   ]
 }

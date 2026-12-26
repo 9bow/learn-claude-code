@@ -14,7 +14,7 @@ estimated_minutes: 25
 references:
   - title: "Claude Code — How Claude remembers your project"
     url: "https://code.claude.com/docs/en/memory"
-    accessed: "2026-07-24"
+    accessed: "2026-12-26"
 ---
 
 Claude Code의 지속 기억은 두 체계로 나뉩니다. `CLAUDE.md`는 사용자가 작성하는 지시와 규칙이고, **자동 메모리(auto memory)** 는 Claude가 작업 중 발견한 빌드 명령, 디버깅 단서, 아키텍처 메모, 코드 스타일 선호처럼 다음 대화에도 유용한 사실을 스스로 기록하는 기능입니다.
@@ -130,3 +130,7 @@ CLAUDE_CODE_DISABLE_AUTO_MEMORY=1 claude
 - 시작 시 `MEMORY.md`의 첫 200줄 또는 25KB만 로드되며 상세 주제 파일은 필요할 때 읽습니다.
 - `/memory`로 위치와 내용을 관리하고 `/context`로 실제 로드 여부를 확인합니다.
 - 자동 메모리는 머신 로컬 컨텍스트이지 보안 정책이나 팀 문서의 대체물이 아닙니다.
+
+import Quiz from '../../../components/learning/Quiz';
+
+<Quiz client:load section="05-memory-context" />

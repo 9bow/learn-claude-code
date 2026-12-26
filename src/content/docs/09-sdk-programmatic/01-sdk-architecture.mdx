@@ -11,6 +11,7 @@ estimated_minutes: 25
 references:
   - title: "Agent SDK 개요 — Anthropic 공식 문서"
     url: "https://code.claude.com/docs/en/agent-sdk/overview"
+    accessed: "2026-12-26"
   - title: "Agent SDK 마이그레이션 가이드 — Anthropic 공식 문서"
     url: "https://platform.claude.com/docs/en/agent-sdk/migration-guide"
 ---
@@ -41,7 +42,7 @@ npm install @anthropic-ai/claude-agent-sdk
 
 ## 기본 실행 모델
 
-query()는 비동기 이터레이터를 반환한다. 애플리케이션은 메시지를 순서대로 읽어 화면·로그·상태 저장소에 반영하고, result 메시지에서 작업의 성공 여부와 세션 식별자를 확인한다. 도구 실행을 무제한으로 허용하지 말고, 작업에 필요한 allowedTools와 작업 디렉터리를 제한한다.
+query()는 비동기 이터레이터를 반환한다. 애플리케이션은 메시지를 순서대로 읽어 화면·로그·상태 저장소에 반영하고, result 메시지에서 작업의 성공 여부와 세션 식별자를 확인한다. 도구 실행을 무제한으로 허용하지 말고, `tools`로 내장 도구 가용 목록을 제한하고 작업 디렉터리를 분리한다. `allowedTools`는 사전 승인이며 나머지 도구를 제거하지 않는다.
 
 ~~~typescript
 import { query } from "@anthropic-ai/claude-agent-sdk";
@@ -49,7 +50,7 @@ import { query } from "@anthropic-ai/claude-agent-sdk";
 for await (const message of query({
   prompt: "auth 모듈을 읽고 개선 후보를 요약해 주세요.",
   options: {
-    allowedTools: ["Read", "Glob", "Grep"]
+    tools: ["Read"], allowedTools: ["Read"], permissionMode: "dontAsk", settingSources: []
   }
 })) {
   if (message.type === "result" && message.subtype === "success") {

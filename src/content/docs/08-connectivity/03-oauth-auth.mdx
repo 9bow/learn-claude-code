@@ -1,139 +1,73 @@
 ---
-title: "OAuth와 인증"
-description: "Claude Code의 다중 API 프로바이더 인증 방식과 AWS Bedrock, GCP Vertex AI 연동을 학습합니다."
+title: "로그인·API·클라우드 인증"
+description: "Claude 구독 로그인과 API 제공자·MCP 인증을 구분할 수 있다"
 sidebar:
   order: 3
 learning_objectives:
-  - "Anthropic API, AWS Bedrock, GCP Vertex AI 각각의 인증 방식을 설명할 수 있다"
-  - "다중 API 프로바이더 설정과 전환 방법을 이해한다"
-  - "auth_success 알림 훅의 활용 방법을 안다"
-estimated_minutes: 20
+  - "Claude 구독 로그인과 API 제공자·MCP 인증을 구분할 수 있다"
+  - "공식 환경 변수로 Bedrock·Google Cloud·Foundry 경로를 확인할 수 있다"
+estimated_minutes: 25
 references:
-  - title: "Bedrock Vertex"
-    url: "https://docs.anthropic.com/ko/docs/claude-code/bedrock-vertex"
-  - title: "Learn Claude Code"
-    url: "https://markdown.engineering/learn-claude-code"
+  - title: "authentication"
+    url: "https://code.claude.com/docs/en/authentication"
+    accessed: "2026-12-26"
+  - title: "amazon-bedrock"
+    url: "https://code.claude.com/docs/en/amazon-bedrock"
+    accessed: "2026-12-26"
+  - title: "google-vertex-ai"
+    url: "https://code.claude.com/docs/en/google-vertex-ai"
+    accessed: "2026-12-26"
+  - title: "microsoft-foundry"
+    url: "https://code.claude.com/docs/en/microsoft-foundry"
+    accessed: "2026-12-26"
+  - title: "mcp"
+    url: "https://code.claude.com/docs/en/mcp"
+    accessed: "2026-12-26"
 ---
 
-## Anthropic API 인증
+## 인증을 세 가지로 나누기
 
-기본 인증 방식은 **`ANTHROPIC_API_KEY` 환경 변수**를 사용합니다.
+Claude Code 사용 계정, 모델 API 제공자, MCP 서버는 별도 인증 경계다. 한 곳에 로그인했다고 모든 외부 서비스 권한이 열리는 것은 아니다.
+
+```text
+Claude Code 사용자 → 구독 로그인 또는 Console 인증
+모델 요청          → 선택한 제공자의 자격 증명
+외부 MCP 도구      → 서버별 OAuth·토큰·서비스 권한
+```
 
 ```bash
-export ANTHROPIC_API_KEY="sk-ant-api03-..."
-claude
+claude auth login
+claude auth status
 ```
 
-또는 `.env` 파일에 저장하고 `CLAUDE_ENV_FILE`로 지정할 수 있습니다.
+대화형에서는 `/login`을 사용할 수 있다. API 키 방식은 `ANTHROPIC_API_KEY`를 사용하며 구독 로그인과 과금·기능 조건이 다르다. 비밀 값을 예제·Git·로그에 기록하지 않는다.
+
+## 공식 클라우드 선택
 
 ```bash
-# .env 파일
-ANTHROPIC_API_KEY=sk-ant-api03-...
-
-# 환경 변수로 지정
-export CLAUDE_ENV_FILE="/path/to/.env"
+CLAUDE_CODE_USE_BEDROCK=1 AWS_PROFILE=my-profile AWS_REGION=us-east-1 claude
 ```
 
-## AWS Bedrock 인증
-
-AWS Bedrock을 통해 Claude 모델을 사용할 때는 **AWS 자격증명**으로 인증합니다.
+Bedrock에서는 AWS 인증과 모델 접근 권한·추론 프로필을 함께 확인한다. 크로스 리전 사용 가능 여부를 임의 `bedrockCrossRegionInference: true` 설정으로 보장하지 않는다.
 
 ```bash
-# AWS 프로파일 사용
-export AWS_PROFILE=my-profile
-export AWS_REGION=us-east-1
-claude --provider bedrock
-
-# 또는 직접 자격증명 설정
-export AWS_ACCESS_KEY_ID="AKIA..."
-export AWS_SECRET_ACCESS_KEY="..."
-export AWS_REGION="us-west-2"
+CLAUDE_CODE_USE_VERTEX=1 \
+  ANTHROPIC_VERTEX_PROJECT_ID=my-project \
+  CLOUD_ML_REGION=us-east5 claude
 ```
 
-AWS Bedrock은 **크로스 리전 추론(Cross-Region Inference)**을 지원합니다. 요청이 자동으로 가용한 리전으로 라우팅되어 높은 처리량과 안정성을 제공합니다.
+Google Cloud의 인증은 제공자 문서에서 안내하는 Application Default Credentials 또는 조직 인증을 구성한다. 현재 공식 문서는 Google Cloud's Agent Platform 명칭을 사용하며 기존 Vertex 관련 환경 변수·URL도 안내한다. 지역과 모델 접근은 계정에 맞게 검증한다.
 
-```json
-// settings.json에서 Bedrock 설정
-{
-  "apiProvider": "bedrock",
-  "awsRegion": "us-east-1",
-  "bedrockCrossRegionInference": true
-}
-```
+Microsoft Foundry는 `CLAUDE_CODE_USE_FOUNDRY`와 해당 리소스·인증 구성을 공식 문서대로 사용한다. `claude --provider bedrock` 또는 settings의 임의 `apiProvider`를 공개 실행 방법으로 가정하지 않는다.
 
-## GCP Vertex AI 인증
+## MCP OAuth
 
-Google Cloud Platform의 Vertex AI를 통한 인증은 **Google Cloud 표준 인증**을 사용합니다.
+원격 HTTP MCP 서버는 `/mcp`에서 OAuth 로그인을 진행할 수 있다. 로그인 전에 서버 주체와 요청 범위를 확인한다. 모델 제공자 인증과 MCP 서비스의 인증·권한은 별개다.
 
-```bash
-# gcloud CLI로 인증
-gcloud auth application-default login
+## 데이터 처리와 기능 제한
 
-# 프로젝트와 리전 설정
-export GOOGLE_CLOUD_PROJECT="my-project-id"
-export GOOGLE_CLOUD_REGION="us-central1"
-claude --provider vertex
-```
+클라우드 제공자를 선택했다는 사실만으로 모든 도구 데이터가 해당 조직 클라우드 안에서만 처리된다고 보장할 수 없다. 웹·MCP·외부 명령·관측의 별도 전송을 검토한다. Remote Control 같은 기능은 구독 로그인과 직접 엔드포인트를 요구하고 일부 제공자에서 사용할 수 없으므로 기능별 조건을 확인한다.
 
-```json
-// settings.json에서 Vertex AI 설정
-{
-  "apiProvider": "vertex",
-  "gcpProject": "${GOOGLE_CLOUD_PROJECT}",
-  "gcpRegion": "us-central1"
-}
-```
+## 인증 문제 진단
 
-## 다중 API 프로바이더
-
-Claude Code는 네 가지 API 프로바이더를 지원합니다.
-
-| 프로바이더 | 식별자 | 인증 방식 | 특징 |
-|-----------|--------|-----------|------|
-| Anthropic 직접 | `firstParty` | API 키 | 기본값, 최신 기능 |
-| AWS Bedrock | `bedrock` | AWS 자격증명 | 엔터프라이즈, VPC |
-| GCP Vertex AI | `vertex` | GCP 인증 | Google Cloud 통합 |
-| Azure (Foundry) | `foundry` | Azure 자격증명 | Microsoft 생태계 |
-
-```json
-// 프로바이더별 설정 예시
-{
-  "apiProvider": "bedrock",
-  "model": "anthropic.claude-sonnet-4-5-20251001-v1:0"
-}
-```
-
-## 인증 흐름과 토큰 관리
-
-OAuth 기반 인증이 필요한 서비스(예: Vertex AI)에서는 **토큰 자동 갱신**이 처리됩니다.
-
-```
-1. 초기 인증 → 액세스 토큰 발급
-2. 토큰 만료 감지 → 자동 갱신 시도
-3. 갱신 성공 → auth_success 훅 트리거
-4. 갱신 실패 → 사용자에게 재인증 요청
-```
-
-## auth_success 알림 훅
-
-인증이 성공적으로 완료되거나 토큰이 갱신될 때 훅을 실행할 수 있습니다.
-
-```json
-{
-  "hooks": {
-    "Notification": [
-      {
-        "matcher": "auth_success",
-        "hooks": [
-          {
-            "type": "command",
-            "command": "notify-send 'Claude Code' '인증이 완료되었습니다'"
-          }
-        ]
-      }
-    ]
-  }
-}
-```
-
-엔터프라이즈 환경에서는 Bedrock이나 Vertex AI를 통해 데이터가 조직의 클라우드 인프라 내에서만 처리되도록 보장할 수 있어 규정 준수와 보안 요구사항을 충족하기 용이합니다.
+계정 상태, 제공자 환경 변수, 실제 API 엔드포인트, 모델 ID, 서비스 권한을 순서대로 확인한다. 전체 환경 출력을 공유하지 않고 필요한 항목의 존재 여부만 기록한다. 토큰 갱신마다 `auth_success` 알림이 모든 제공자에서 발생한다고 가정하지 않는다.

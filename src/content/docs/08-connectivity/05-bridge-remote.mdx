@@ -1,66 +1,71 @@
 ---
-title: "Remote Control과 원격 세션"
-description: "다른 기기에서 로컬 Claude Code 세션을 제어하는 Remote Control의 범위와 안전 경계를 학습합니다."
+title: "원격 제어와 예약 실행"
+description: "Remote Control·클라우드 세션·세션 예약의 실행 위치를 구분할 수 있다"
 sidebar:
   order: 5
 learning_objectives:
-  - "Remote Control이 원격 실행 서버가 아니라 로컬 세션 제어 기능임을 설명할 수 있다"
-  - "공식 CLI 진입점과 사전 조건을 확인할 수 있다"
-  - "원격 제어와 스케줄러·CI 자동화를 구분할 수 있다"
-estimated_minutes: 20
+  - "Remote Control·클라우드 세션·세션 예약의 실행 위치를 구분할 수 있다"
+  - "현재 공식 예약 기능의 수명·재개·권한 조건을 설명할 수 있다"
+estimated_minutes: 25
 references:
-  - title: "Remote Control — Anthropic 공식 문서"
+  - title: "remote-control"
     url: "https://code.claude.com/docs/en/remote-control"
-  - title: "CLI usage — Anthropic 공식 문서"
-    url: "https://code.claude.com/docs/en/cli-usage"
+    accessed: "2026-12-26"
+  - title: "scheduled-tasks"
+    url: "https://code.claude.com/docs/en/scheduled-tasks"
+    accessed: "2026-12-26"
+  - title: "routines"
+    url: "https://code.claude.com/docs/en/routines"
+    accessed: "2026-12-26"
+  - title: "desktop-scheduled-tasks"
+    url: "https://code.claude.com/docs/en/desktop-scheduled-tasks"
+    accessed: "2026-12-26"
 ---
 
-## Remote Control의 역할
+## 원격 제어의 실행 장소
 
-Remote Control은 Claude Code의 로컬 세션을 다른 기기에서 이어서 제어하는 연구 미리보기(research preview) 기능이다. 세션이 실행되는 컴퓨터에 새 원격 실행 환경을 만들거나 파일을 Claude 서버로 옮기는 기능이 아니다. 파일 시스템, MCP 서버, 도구, 설정은 계속 **로컬 컴퓨터**에서 사용되며, 원격 기기는 제어 인터페이스 역할을 한다.
+Remote Control은 로컬 Claude Code 세션을 브라우저·모바일에서 조작한다. 파일·셸·MCP는 계속 로컬 환경에서 실행되지만 대화와 모델 요청에는 네트워크가 사용된다. 클라우드 세션은 별도 클라우드 실행 환경이다.
 
-~~~text
-원격 기기 (브라우저·모바일)
-           │ 세션 제어
-           ▼
-로컬 Claude Code 세션 ── 파일·셸·MCP ── 로컬 작업공간
-           │
-           └──────────── 모델 서비스
-~~~
+```text
+브라우저·휴대전화 → Remote Control → 로컬 세션·파일·도구
+클라우드 작업    → cloud session → 클라우드 실행 환경
+```
 
-따라서 원격에서 명령을 승인하기 전에, 그 명령이 실제로는 로컬 저장소와 자격 증명을 가진 환경에서 실행된다는 점을 확인해야 한다. 작업공간 신뢰와 권한 설정을 평소보다 더 보수적으로 유지하는 이유다.
+Pro, Max, Ultra, Team, Enterprise 구독 로그인이 필요하다. API 키 인증은 지원하지 않는다. Team과 Enterprise에서는 조직 소유자가 원격 제어를 허용해야 한다. 회사에서 다른 모델 제공자나 게이트웨이를 사용한다면 공식 문서의 연결 제한을 먼저 확인한다.
 
-## 공식 진입점과 사전 조건
-
-공식 문서에는 대화형 세션에서 /remote-control(또는 /rc)을 사용하거나, 다음 CLI 흐름이 안내되어 있다.
-
-~~~bash
-# 현재 프로젝트에서 원격 제어 세션 시작
+```bash
 claude --remote-control "프로젝트 작업"
-
-# 여러 원격 세션을 받을 서버 모드
 claude remote-control
-~~~
+```
 
-Remote Control은 최소 지원 버전, Claude.ai 로그인, 작업공간 신뢰가 필요하며 Team·Enterprise에서는 관리자가 사용을 제어할 수 있다. 정확한 버전 요구와 플래그는 바뀔 수 있으므로 사용 직전에 공식 문서와 claude --help를 확인한다. 문서에 없는 환경 변수, 예약 트리거, 음성·백그라운드 플래그를 Claude Code 설정이나 실행 방법으로 사용하면 안 된다.
+대화형 `/remote-control` 또는 `/rc`도 제공된다. 작업공간 신뢰·로그인·실제 프로세스 실행 상태를 확인한다. 로컬 머신이 꺼지거나 프로세스가 종료되면 원격 UI가 대신 코드를 실행하지 않는다.
 
-## 세션을 나누는 방법
+## 여러 세션
 
-서버 모드에서는 같은 디렉터리, worktree, 기존 세션 등 시작 방식을 선택할 수 있다. 같은 파일을 편집하는 병렬 세션은 충돌할 수 있으므로, 기능별 파일 경계를 나누거나 worktree를 선택해 격리한다.
+서버 모드는 same-dir·worktree·session 같은 시작 방식을 제공한다. same-dir은 공유 파일 충돌 위험을 갖고 worktree는 병합 검증이 필요하다. 같은 계정·외부 서비스·포트가 완전히 격리되는 것은 아니다.
 
-| 방식 | 적합한 경우 | 주의점 |
+## 공식 예약 기능
+
+반복 점검을 맡기기 전에 노트북을 꺼도 실행되어야 하는지 결정한다. 이전 문서에서 루틴(Routines)이라고 부르던 기능의 현재 이름은 클라우드 예약 작업(cloud scheduled task)이다. 연구 미리보기이므로 계정과 조직 정책에 따라 사용 가능 여부를 확인한다.
+
+| 방식 | 실행 위치 | 지속 조건 |
 | --- | --- | --- |
-| 같은 디렉터리 | 한 작업을 다른 기기에서 이어서 처리 | 동시에 쓰면 충돌 가능 |
-| worktree | 독립적인 수정·검토를 병렬 수행 | 병합과 테스트는 별도로 수행 |
-| 기존 세션 | 이미 축적한 대화 맥락을 계속 사용 | 세션 기록은 파일 변경 자체를 되돌리지 않는다 |
+| `/loop`·세션 예약 | 현재 Claude Code 세션 | 프로세스가 실행 중이어야 함 |
+| 클라우드 예약 작업(`/schedule`) | claude.ai 클라우드 | 클라우드 저장 설정과 연결 권한 |
+| Desktop 예약 | 로컬 Desktop 환경 | 해당 머신·앱·권한 조건 |
+| CI 스케줄 | 조직 runner | CI 인증·환경·동시 실행 정책 |
 
-## 자동화와의 경계
+```text
+/loop 10m 테스트 실행이 끝났는지 확인하고 실패 원인을 요약해 주세요.
+```
 
-Remote Control은 사람이 원격으로 **세션을 조작**하는 기능이다. 정기 실행, 메일 알림, 배포 판단을 선언하는 예약 트리거 구성은 공개 Claude Code 기능이 아니다. 예약 작업이 필요하다면 조직이 운영하는 CI 또는 스케줄러에 별도로 인증·비밀 관리·승인 절차를 구성하고, Claude Code의 비대화형 사용은 그 환경의 최소 권한과 로그 정책 안에서 검토해야 한다.
+v2.1.330부터 세션에서 만든 반복 작업은 생성 후 30일에 만료한다. 이전 버전에서 만든 작업은 업데이트한 뒤에도 7일 제한을 유지한다. 이 기간은 클라우드 예약의 유지 기간과 다르다.
 
-이 구분은 특히 중요하다. 원격 제어는 편의 기능이고, 무인 자동화는 실행 주체·권한·감사·실패 복구를 따로 설계해야 하는 운영 시스템이기 때문이다.
+예를 들어 10분마다 빌드를 확인하다가 터미널을 1시간 닫았다고 하자. `--resume` 또는 `--continue`로 만료 전의 고정 간격 작업을 복원해도 놓친 여섯 번을 몰아서 처리하지 않는다. 다음 예정 시점부터 재개한다. 이미 시각이 지난 일회성 작업은 복원되지 않는다. 세션 종료 때 작업 중지도 선택했다면 필요한 예약을 다시 만들어야 한다.
 
----
+## 운영 경계
+
+예약 프롬프트를 반복한다고 배포·삭제 권한이 자동으로 생기는 것은 아니다. 읽기 전용 확인부터 시작하고 실행 주체·비밀·승인·중복 실행·비용·실패 알림을 설계한다. 결과는 프로세스·테스트·원격 상태의 실제 근거로 확인한다. 예약의 미실행·만료·실패를 성공으로 보고하지 않는다.
 
 import Quiz from '../../../components/learning/Quiz';
 
