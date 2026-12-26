@@ -11,6 +11,9 @@ references:
   - title: "interactive-mode"
     url: "https://code.claude.com/docs/en/interactive-mode"
     accessed: "2026-12-26"
+  - title: "permission-modes"
+    url: "https://code.claude.com/docs/en/permission-modes"
+    accessed: "2026-12-26"
   - title: "keybindings"
     url: "https://code.claude.com/docs/en/keybindings"
     accessed: "2026-12-26"
@@ -61,8 +64,10 @@ Vim 모드는 프롬프트 입력 편집의 Normal·Insert 동작 등에 적용�
 | Ctrl+D | 종료 |
 | Ctrl+O | 상세 대화 보기 |
 | Ctrl+R | 입력 이력 검색 |
-| Shift+Tab | 권한 모드 전환 |
+| Shift+Tab | 입력창에서 권한 모드 전환, 계획 승인 창에서는 계획 승인 |
 | Esc 두 번 | 되돌리기 흐름 |
+
+`/tui`를 인자 없이 실행하면 현재 터미널의 화면 표시 방식을 확인할 수 있다. 전체 화면(fullscreen)에서는 `Ctrl+O`로 상세 대화 보기를 열고 `?`로 그 화면에서 쓸 수 있는 단축키를 확인한다.
 
 Shift+Enter 같은 멀티라인 키는 터미널별 지원을 확인한다. `/terminal-setup`으로 필요한 설정을 점검하고, 키 충돌이 있으면 터미널 자체 바인딩과 비교한다.
 

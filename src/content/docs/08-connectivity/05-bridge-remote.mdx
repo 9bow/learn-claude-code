@@ -31,7 +31,9 @@ Remote Control은 로컬 Claude Code 세션을 브라우저·모바일에서 조
 클라우드 작업    → cloud session → 클라우드 실행 환경
 ```
 
-Pro, Max, Ultra, Team, Enterprise 구독 로그인이 필요하다. API 키 인증은 지원하지 않는다. Team과 Enterprise에서는 조직 소유자가 원격 제어를 허용해야 한다. 회사에서 다른 모델 제공자나 게이트웨이를 사용한다면 공식 문서의 연결 제한을 먼저 확인한다.
+Pro, Max, Ultra, Team, Enterprise 구독 로그인이 필요하다. API 키 인증은 지원하지 않는다. Team과 Enterprise에서는 조직 소유자가 원격 제어를 허용해야 한다. Enterprise에서 사용자 지정 역할을 쓴다면 클라우드 세션과 원격 제어 권한이 모두 필요하다.
+
+Amazon Bedrock, Google Cloud의 Agent Platform, Microsoft Foundry를 사용하는 세션에서는 원격 제어를 지원하지 않는다. `ANTHROPIC_BASE_URL`이 `api.anthropic.com` 이외의 호스트를 가리키거나 기업용 Claude 앱 게이트웨이로 로그인한 경우에도 사용할 수 없다.
 
 ```bash
 claude --remote-control "프로젝트 작업"
@@ -58,6 +60,8 @@ claude remote-control
 ```text
 /loop 10m 테스트 실행이 끝났는지 확인하고 실패 원인을 요약해 주세요.
 ```
+
+긴 응답을 생성하는 동안 반복 실행 시각이 여러 번 지나도 응답이 끝나면 한 번만 실행한다. 세션이 대기 중이더라도 10분 간격의 예약은 예정 시각보다 최대 5분 늦게 시작할 수 있다. 반대로 일부 일회성 예약은 일찍 실행될 수도 있다. 정확한 시각에 실행해야 한다면 별도 스케줄러를 사용하고 실제 실행 시각을 확인한다.
 
 v2.1.330부터 세션에서 만든 반복 작업은 생성 후 30일에 만료한다. 이전 버전에서 만든 작업은 업데이트한 뒤에도 7일 제한을 유지한다. 이 기간은 클라우드 예약의 유지 기간과 다르다.
 

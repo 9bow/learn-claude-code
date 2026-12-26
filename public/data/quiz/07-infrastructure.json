@@ -16,7 +16,7 @@
     },
     {
       "id": "q2",
-      "question": "훅 입력을 받는 공식 경로는?",
+      "question": "명령 훅이 이벤트 데이터를 받는 기본 경로는?",
       "options": [
         "표준 입력의 이벤트 JSON",
         "CLAUDE_TOOL_INPUT 환경 변수",
@@ -24,7 +24,7 @@
         "가상의 FILE_PATH 전역"
       ],
       "answer": 0,
-      "explanation": "명령 훅은 이벤트별 JSON 스키마를 읽습니다."
+      "explanation": "명령 훅은 표준 입력으로 JSON을 읽습니다. HTTP 훅은 지정한 엔드포인트에 요청 본문으로 이벤트를 전달합니다."
     },
     {
       "id": "q3",
