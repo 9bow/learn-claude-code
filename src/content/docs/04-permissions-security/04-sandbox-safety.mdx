@@ -59,6 +59,10 @@ macOS는 바로 쓸 수 있고 Linux와 WSL 2에는 `bubblewrap`과 `socat`이 �
 | 일반 권한 | 평소처럼 권한 모드에 따라 확인한다 |
 | 자동 허용 | 대부분 묻지 않고 실행한다. `deny`와 `ask` 규칙은 그대로 적용된다 |
 
+자동 허용은 권한 모드의 Auto와 다르다. v2.1.345부터 Auto 모드에서는 자동 허용이 명령을 승인하지 않고 분류기가 판단한다.
+
+켜 두었다고 항상 적용되는 것도 아니다. `bubblewrap`이 없는 등 샌드박스를 쓸 수 없으면 기본 동작은 명령을 샌드박스 밖에서 실행하는 것이다. v2.1.327 이상에서는 `/status`의 `Sandbox not running` 줄에서 이유를 볼 수 있다. 샌드박스 없이는 시작하지 않게 하려면 `sandbox.failIfUnavailable`을 `true`로 둔다.
+
 수동 모드로 세션을 열고 Claude에게 다음 두 명령을 실행하게 한다. 둘 다 실패해야 정상이다. 샌드박스 밖에서 다시 실행하겠다는 요청은 거절한다.
 
 ```bash
@@ -68,12 +72,13 @@ curl --noproxy '*' https://example.com
 
 ### 접근 범위 조정하기
 
-기본 상태에서 쓰기는 작업 디렉터리와 임시 폴더 등으로 제한되고, 네트워크 허용 목록은 비어 있다. 읽기는 다르다. v2.1.341부터 `~/.ssh`, `~/.aws` 등 일부 자격 증명은 숨기지만 `~/.npmrc`, `~/.kube/config`와 환경 변수는 여전히 읽을 수 있다. 필요한 항목을 `~/.claude/settings.json`에 추가한다.
+기본 상태에서 쓰기는 작업 디렉터리와 임시 폴더 등으로 제한되고, 네트워크 허용 목록은 비어 있다. 읽기는 다르다. v2.1.341부터 `~/.ssh`, `~/.aws` 등 일부 자격 증명은 숨기지만 `~/.npmrc`, `~/.kube/config`와 환경 변수는 여전히 읽을 수 있다. 이 목록은 샌드박스 안의 명령에만 적용된다. Read 도구까지 막으려면 `Read(~/.aws/**)` 같은 권한 `deny` 규칙을 따로 추가한다. 필요한 항목을 `~/.claude/settings.json`에 추가한다.
 
 ```json
 {
   "sandbox": {
     "enabled": true,
+    "failIfUnavailable": true,
     "allowUnsandboxedCommands": false,
     "filesystem": { "allowWrite": ["~/.cache/my-tool"] },
     "network": {
@@ -88,7 +93,7 @@ curl --noproxy '*' https://example.com
 }
 ```
 
-`strictAllowlist`는 목록에 없는 호스트를 묻지 않고 막는다. `allowUnsandboxedCommands`를 `false`로 두면 실패한 명령을 샌드박스 밖에서 다시 실행하지 못한다. 허용한 도메인으로는 무엇이든 보낼 수 있으므로 `github.com`처럼 누구나 쓸 수 있는 넓은 호스트는 신중히 추가한다.
+`strictAllowlist`는 목록에 없는 호스트를 묻지 않고 막는다. 이 설정이 없으면 권한 모드가 결정한다. 수동과 `acceptEdits`는 사용자에게 묻고, `dontAsk`는 막고, `bypassPermissions`는 묻지 않고 연결한다. 허용 목록이 비어 있어도 네트워크가 막혔다고 볼 수 없다. `allowUnsandboxedCommands`를 `false`로 두면 실패한 명령을 샌드박스 밖에서 다시 실행하지 못한다. 허용한 도메인으로는 무엇이든 보낼 수 있으므로 `github.com`처럼 누구나 쓸 수 있는 넓은 호스트는 신중히 추가한다.
 
 ### 샌드박스 밖에서 실행되는 것
 
