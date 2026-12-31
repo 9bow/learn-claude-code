@@ -10,7 +10,7 @@ estimated_minutes: 25
 references:
   - title: "setup"
     url: "https://code.claude.com/docs/en/setup"
-    accessed: "2026-12-26"
+    accessed: "2026-12-31"
   - title: "settings"
     url: "https://code.claude.com/docs/en/settings"
     accessed: "2026-12-26"
@@ -31,6 +31,15 @@ Claude Code의 시작 과정은 설치, 인증, 작업 디렉터리, 설정, 외
              → 적용 설정 확인 → MCP 연결 확인 → 작업 시작
 ```
 
+| 환경 | 설치 명령 | 업데이트 |
+| --- | --- | --- |
+| macOS·Linux·WSL | `curl -fsSL https://claude.ai/install.sh \| bash` | 자동 |
+| Windows PowerShell | `irm https://claude.ai/install.ps1 \| iex` | 자동 |
+| Homebrew | `brew install --cask claude-code` | `brew upgrade claude-code` |
+| WinGet | `winget install Anthropic.ClaudeCode` | `winget upgrade Anthropic.ClaudeCode` |
+
+macOS 13, Windows 10 1809, Ubuntu 20.04, Debian 10 이상과 4GB 이상의 메모리가 필요하다. Homebrew의 `claude-code`는 최신판보다 보통 한 주 늦은 안정판이고, 새 기능을 바로 받으려면 `claude-code@latest`를 설치한다. 네이티브 Windows에서 Git for Windows가 없으면 Bash 대신 PowerShell 도구를 쓴다. 샌드박스가 필요하면 WSL 2를 고른다.
+
 현재 설치 문서는 네이티브 바이너리를 기본 설치 경로로 안내한다. npm으로 설치할 때는 Node.js 22 이상이 요구되지만, 실행되는 Claude 바이너리가 Node를 런타임으로 쓰는 것은 아니다. 모든 사용자가 Bun이나 API 키를 직접 설치해야 하는 것은 아니다. Claude 구독 로그인과 Console API 인증, 클라우드 제공자 인증은 서로 다른 경로다.
 
 ```bash
@@ -39,7 +48,7 @@ claude doctor
 claude --help
 ```
 
-버전은 기능의 최소 요구 조건과 비교한다. `claude doctor`는 설치와 설정의 읽기 전용 진단이다. 계정 로그인은 `claude auth login` 또는 대화형 `/login`을 사용한다. 저장소가 신뢰되지 않았다면 프로젝트의 훅·MCP 서버·허용 규칙을 검토한 뒤 신뢰를 결정한다.
+버전은 기능의 최소 요구 조건과 비교한다. `claude doctor`는 설치와 설정의 읽기 전용 진단이다. 세션 안의 `/doctor`는 문제를 찾은 뒤 확인을 받아 수정까지 한다. 설치 후 명령을 찾지 못하면 새 터미널을 열고 설치 디렉터리가 `PATH`에 있는지 본다. 계정 로그인은 `claude auth login` 또는 대화형 `/login`을 사용한다. 저장소가 신뢰되지 않았다면 프로젝트의 훅·MCP 서버·허용 규칙을 검토한 뒤 신뢰를 결정한다.
 
 ## 설정의 위치와 우선순위
 

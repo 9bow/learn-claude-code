@@ -1,30 +1,39 @@
 ---
 title: "테마와 키바인딩"
-description: "공식 테마·Vim 명령과 컨텍스트별 키바인딩을 설정할 수 있다"
+description: "공식 테마·Vim 편집 모드와 컨텍스트별 키바인딩을 설정할 수 있다"
 sidebar:
   order: 5
 learning_objectives:
-  - "공식 테마·Vim 명령과 컨텍스트별 키바인딩을 설정할 수 있다"
+  - "공식 테마·Vim 편집 모드와 컨텍스트별 키바인딩을 설정할 수 있다"
   - "터미널 키 충돌과 실제 액션 이름을 확인할 수 있다"
 estimated_minutes: 25
 references:
   - title: "interactive-mode"
     url: "https://code.claude.com/docs/en/interactive-mode"
-    accessed: "2026-12-26"
+    accessed: "2026-12-31"
   - title: "permission-modes"
     url: "https://code.claude.com/docs/en/permission-modes"
     accessed: "2026-12-26"
   - title: "keybindings"
     url: "https://code.claude.com/docs/en/keybindings"
-    accessed: "2026-12-26"
+    accessed: "2026-12-31"
   - title: "settings"
     url: "https://code.claude.com/docs/en/settings"
     accessed: "2026-12-26"
+  - title: "Status line"
+    url: "https://code.claude.com/docs/en/statusline"
+    accessed: "2026-12-31"
+  - title: "Output styles"
+    url: "https://code.claude.com/docs/en/output-styles"
+    accessed: "2026-12-31"
+  - title: "Commands"
+    url: "https://code.claude.com/docs/en/commands"
+    accessed: "2026-12-31"
 ---
 
 ## 공개 UI 설정
 
-대화형 `/theme`로 테마를, `/vim`으로 입력 편집 모드를 선택한다. UI 옵션은 `/config`와 설정 레퍼런스로 확인한다. 문서에 없는 `colorScheme`, `colors`, `vim: true` 같은 임의 JSON 키를 예제로 추가하지 않는다.
+대화형 `/theme`로 테마를 고르고, `/config`의 Editor mode에서 Vim 입력 편집을 켠다. 예전의 `/vim` 명령은 v2.1.92에서 제거되었다. UI 옵션은 `/config`와 설정 레퍼런스로 확인한다. 문서에 없는 `colorScheme`, `colors`, `vim: true` 같은 임의 JSON 키를 예제로 추가하지 않는다.
 
 Vim 모드는 프롬프트 입력 편집의 Normal·Insert 동작 등에 적용된다. 코드 파일이 Vim에서 자동으로 열리는 뜻이 아니다. 지원하는 동작은 현재 공식 표를 확인한다.
 
@@ -70,6 +79,23 @@ Vim 모드는 프롬프트 입력 편집의 Normal·Insert 동작 등에 적용�
 `/tui`를 인자 없이 실행하면 현재 터미널의 화면 표시 방식을 확인할 수 있다. 전체 화면(fullscreen)에서는 `Ctrl+O`로 상세 대화 보기를 열고 `?`로 그 화면에서 쓸 수 있는 단축키를 확인한다.
 
 Shift+Enter 같은 멀티라인 키는 터미널별 지원을 확인한다. `/terminal-setup`으로 필요한 설정을 점검하고, 키 충돌이 있으면 터미널 자체 바인딩과 비교한다.
+
+## 상태 줄과 출력 스타일
+
+상태 줄(status line)은 입력창 아래에 스크립트의 출력을 계속 보여 준다. Claude Code가 세션 정보를 JSON으로 표준 입력에 넣어 준다. `~/.claude/settings.json`에 다음처럼 적으면 모델 이름과 컨텍스트 사용률이 나온다. `jq`가 필요하다.
+
+```json
+{
+  "statusLine": {
+    "type": "command",
+    "command": "jq -r '\"[\\(.model.display_name)] \\(.context_window.used_percentage // 0)% context\"'"
+  }
+}
+```
+
+직접 쓰기 어렵다면 `/statusline 모델 이름과 컨텍스트 사용률을 보여 줘`처럼 부탁한다.
+
+출력 스타일(output style)은 답변 방식을 바꾼다. `/output-style`로 `default`, Proactive, Concise, Explanatory, Learning 중에서 고른다. 결과만 짧게 보고 싶다면 Concise, 코드베이스를 배우는 중이라면 Explanatory가 맞는다. Proactive는 덜 묻고 바로 시작하지만 권한 모드를 바꾸지는 않는다.
 
 ## 설정 확인 연습
 
