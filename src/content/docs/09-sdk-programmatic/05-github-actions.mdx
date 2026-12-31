@@ -12,6 +12,12 @@ references:
   - title: "GitHub Actions"
     url: "https://code.claude.com/docs/en/github-actions"
     accessed: "2026-12-31"
+  - title: "claude-code-action: Security"
+    url: "https://github.com/anthropics/claude-code-action/blob/main/docs/security.md"
+    accessed: "2026-12-31"
+  - title: "claude-code-action: action.yml (v1)"
+    url: "https://github.com/anthropics/claude-code-action/blob/v1/action.yml"
+    accessed: "2026-12-31"
   - title: "GitLab CI/CD"
     url: "https://code.claude.com/docs/en/gitlab-ci-cd"
     accessed: "2026-12-31"
@@ -80,7 +86,7 @@ jobs:
 
 ## 읽기 전용 검토 워크플로
 
-PR을 검토만 한다면 쓰기 권한이 필요하지 않다. `display_report`를 켜면 결과가 실행 요약에 남는다. 실행을 볼 수 있는 사람은 모두 읽을 수 있으므로 공개 저장소에서는 내용에 주의한다.
+PR을 검토만 한다면 쓰기 권한이 필요하지 않다. `display_report`를 켜면 결과가 실행 요약에 남는다. 실행을 볼 수 있는 사람은 모두 읽을 수 있으므로 공개 저장소에서는 내용에 주의한다. 요약에는 Claude가 쓴 글이 그대로 들어간다. 액션의 설명은 이 입력을 신뢰할 수 있는 입력만 다루는 워크플로에서 쓰라고 경고하므로, 외부인이 쓴 글이나 코드를 읽는 워크플로에서는 끈다.
 
 ```yaml
 name: PR Risk Check
@@ -113,9 +119,11 @@ PR의 각 줄에 댓글을 달고 싶다면 공식 `code-review` 플러그인을
 
 ## 보안에서 자주 놓치는 것
 
-- **누가 실행할 수 있는가.** 기본값은 저장소에 쓰기 권한이 있는 사람만 허용한다. `allowed_non_write_users`나 `allowed_bots`로 넓히면 외부인이 비용과 권한을 사용할 수 있다.
+- **누가 실행할 수 있는가.** 기본값은 저장소에 쓰기 권한이 있는 사람만 허용한다. `allowed_non_write_users`나 `allowed_bots`로 넓히면 외부인이 비용과 권한을 사용할 수 있다. `allowed_non_write_users`는 `github_token`을 함께 넘길 때만 동작한다. `allowed_bots`에 적은 봇은 저장소 권한을 검사하지 않으므로 공개 저장소에서 `*`를 쓰지 않는다.
 - **입력도 신뢰할 수 없다.** 이슈 본문, 댓글, PR의 코드에 "비밀을 출력하라" 같은 지시가 섞일 수 있다. 도구 목록과 토큰 권한을 좁힌다.
-- **포크 PR에는 비밀이 전달되지 않는다.** 그래서 실패하는 것이 정상이다. `pull_request_target`으로 바꾼 뒤 포크의 코드를 체크아웃해 실행하면 비밀이 노출될 수 있으므로 피한다.
+- **포크 PR은 검토 없이 통과할 수 있다.** 액션은 기본적으로 포크에서 연 PR을 건너뛴다. 경고를 로그에 남기고 Claude를 실행하지 않지만 단계는 성공으로 끝난다. 이 액션만 실행하는 작업을 필수 검사로 지정했다면 검토가 없어도 초록색이 된다. 예전 기본값은 반대였고 `@v1`을 쓰는 워크플로에는 새 기본값이 자동으로 적용된다.
+- **포크 PR을 켤 때는 위험을 먼저 읽는다.** `allow_fork_prs: "true"`로 켤 수 있지만 GitHub는 공개 저장소의 포크 PR에 비밀을 전달하지 않는다. 그렇다고 `pull_request_target`으로 바꿔 포크의 코드를 체크아웃하고 실행하면 비밀이 노출될 수 있으므로 피한다.
+- **외부 기여자의 PR에서는 일부 명령이 거부된다.** 작성자에게 쓰기 권한이 없으면 패키지 관리자, 테스트 실행기, 인터프리터, 셸처럼 저장소 코드를 실행하는 명령을 `claude_args`에서 허용했어도 막는다(`restrict_untrusted_prs`의 기본값 `true`). 테스트는 비밀이 없는 별도 워크플로에서 실행한다.
 - **후속 CI가 돌지 않을 수 있다.** 기본 `GITHUB_TOKEN`으로 push한 커밋은 다른 워크플로를 시작하지 않는다.
 
 ## 예약 실행
@@ -161,4 +169,4 @@ claude-review:
 
 ## 실습과 검토 기준
 
-연습용 저장소에 읽기 전용 검토 워크플로를 추가하고 작은 PR을 여세요. 실행 요약의 보고서가 실제 변경과 맞는지 확인합니다. 그다음 `permissions`에서 줄일 수 있는 항목이 있는지 찾고, 포크에서 연 PR이 왜 실패하는지 비밀 전달 규칙으로 설명하세요.
+연습용 저장소에 읽기 전용 검토 워크플로를 추가하고 작은 PR을 여세요. 실행 요약의 보고서가 실제 변경과 맞는지 확인합니다. 그다음 `permissions`에서 줄일 수 있는 항목이 있는지 찾고, 포크에서 연 PR의 실행 로그에서 Claude가 실제로 실행되었는지, 건너뛰었는데도 검사가 성공으로 표시되는지 확인하세요.
