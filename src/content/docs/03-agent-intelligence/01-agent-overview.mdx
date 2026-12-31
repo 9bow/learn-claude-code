@@ -10,10 +10,10 @@ estimated_minutes: 25
 references:
   - title: "sub-agents"
     url: "https://code.claude.com/docs/en/sub-agents"
-    accessed: "2026-12-26"
+    accessed: "2026-12-31"
   - title: "tools-reference"
     url: "https://code.claude.com/docs/en/tools-reference"
-    accessed: "2026-12-26"
+    accessed: "2026-12-31"
 ---
 
 ## 서브에이전트의 역할
@@ -51,6 +51,22 @@ maxTurns: 8
 reviewer 서브에이전트로 현재 diff를 수정 없이 검토해 주세요.
 결과에는 재현 가능한 오류와 확인하지 못한 부분을 구분해 주세요.
 ```
+
+자주 쓰는 필드는 다음과 같다.
+
+| 필드 | 역할 |
+| --- | --- |
+| `tools` | 쓸 수 있는 도구 목록. 생략하면 서브에이전트가 쓸 수 있는 도구를 모두 물려받는다 |
+| `disallowedTools` | 물려받은 목록에서 뺄 도구. `Bash(git push *)`처럼 적어도 `Bash` 전체가 빠진다 |
+| `model`·`effort` | `haiku` 같은 별칭이나 전체 ID, `inherit`과 추론 노력 |
+| `permissionMode` | 이 서브에이전트의 권한 모드. 주 대화가 `bypassPermissions`가 아니면 그 모드로 실행되지 않는다 |
+| `skills` | 시작할 때 본문까지 미리 넣어 둘 스킬 |
+| `mcpServers`·`hooks` | 이 서브에이전트에만 연결할 서버와 훅 |
+| `memory` | `user`, `project`, `local` 중 한 곳에 세션 사이의 학습 내용을 보관 |
+| `isolation: worktree` | 기본 브랜치에서 만든 임시 워크트리에서 실행 |
+| `background: true` | 항상 백그라운드로 실행 |
+
+같은 이름이 여러 곳에 있으면 관리 설정, `--agents` 플래그, 프로젝트(`.claude/agents/`), 사용자(`~/.claude/agents/`), 플러그인 순으로 우선한다. 스킬은 개인 스킬이 프로젝트 스킬보다 우선하므로 순서가 다르다. 플러그인으로 배포한 서브에이전트에서는 `permissionMode`, `mcpServers`, `hooks`를 무시한다.
 
 `/agents`의 동작은 버전별로 다르다. 최신 버전에서는 정의 파일을 편집하거나 Claude에게 생성을 요청하도록 안내하며, 오래된 대화형 마법사 화면을 항상 제공한다고 가정하지 않는다.
 

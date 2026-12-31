@@ -10,7 +10,7 @@ estimated_minutes: 25
 references:
   - title: "permissions"
     url: "https://code.claude.com/docs/en/permissions"
-    accessed: "2026-12-26"
+    accessed: "2026-12-31"
   - title: "settings"
     url: "https://code.claude.com/docs/en/settings"
     accessed: "2026-12-26"
@@ -59,6 +59,30 @@ claude -p --allowedTools "Read" --disallowedTools "Bash" "문서를 읽어 주�
 ```
 
 현재 CLI 플래그는 `--allowedTools`, `--disallowedTools`이고 사용 가능한 내장 도구 제한에는 `--tools`를 쓴다. `--allow-tool`처럼 임의 단수 플래그를 제시하지 않는다.
+
+### Bash 규칙이 일치하는 방식
+
+`&&`, `||`, `;`, `|`, `&`, 줄바꿈으로 이어진 명령은 하나씩 나누어 검사한다. `allow`는 모든 부분이 허용되어야 통과하고, `deny`와 `ask`는 한 부분만 일치해도 적용된다. `timeout`, `time`, `nice`, `nohup` 같은 래퍼는 벗겨 내고 비교하지만 `npx`, `docker exec`, `devbox run`은 벗기지 않는다. `Bash(devbox run *)`을 허용하면 그 뒤에 오는 어떤 명령이든 승인하는 셈이다.
+
+규칙은 Claude가 작성한 명령의 텍스트와 비교한다. 같은 프로그램이라도 다르게 부르면 일치하지 않는다.
+
+| 규칙 | 막는 명령 | 막지 못하는 명령 |
+| --- | --- | --- |
+| `Bash(curl *)` | `curl https://example.com` | `/usr/bin/curl https://example.com` |
+| `Bash(rm *)` | `rm -rf build/` | `bash -c 'rm -rf build/'` |
+| `Bash(git push *)` | `git push origin main` | `git -C . push origin main` |
+
+그래서 Bash의 `deny` 규칙은 흔한 실수를 막는 장치이지 보안 경계가 아니다. 파일과 네트워크 접근을 확실히 제한하려면 샌드박스를, 명령 전체를 직접 검사하려면 `PreToolUse` 훅을 쓴다.
+
+`ls`, `cat`, `grep`, `git status`처럼 읽기만 하는 명령은 작업 디렉터리 안에서 규칙 없이도 실행된다. 이런 명령까지 `allow`에 적을 필요는 없다.
+
+### Read 규칙의 범위
+
+`Read(./.env)`는 Read, Grep, Glob과 `@` 파일 언급, 연결된 IDE가 공유하는 선택 영역에 적용된다. Bash의 `cat .env`처럼 Claude Code가 알아보는 파일 명령에도 적용될 수 있다. 하지만 `grep -r pattern .`이나 직접 파일을 여는 Python 스크립트는 막지 못한다. `.claudeignore` 파일은 효과가 없으므로 그 안의 항목은 `Read` 거부 규칙으로 옮긴다.
+
+### 입력값으로 제한하기
+
+`deny`와 `ask`에는 `Tool(이름:값)` 형식도 쓸 수 있다. `Agent(model:opus)`는 Opus를 지정한 서브에이전트 호출에, `Bash(run_in_background:true)`는 백그라운드 명령에 일치한다. 생략된 값에는 일치하지 않는다.
 
 ## MCP 범위
 

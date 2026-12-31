@@ -1,0 +1,139 @@
+---
+title: "플러그인 제작과 마켓플레이스 배포"
+description: "스킬 하나를 담은 플러그인을 만들고 검증한 뒤 팀 마켓플레이스로 배포할 수 있다"
+sidebar:
+  order: 7
+learning_objectives:
+  - "플러그인 디렉터리와 매니페스트를 올바르게 구성할 수 있다"
+  - "로컬에서 플러그인을 불러와 검증할 수 있다"
+  - "마켓플레이스 파일을 작성하고 설치 범위를 고를 수 있다"
+estimated_minutes: 30
+references:
+  - title: "Create plugins"
+    url: "https://code.claude.com/docs/en/plugins/create"
+    accessed: "2026-12-31"
+  - title: "Create a marketplace"
+    url: "https://code.claude.com/docs/en/plugins/create-marketplace"
+    accessed: "2026-12-31"
+  - title: "Install and manage plugins"
+    url: "https://code.claude.com/docs/en/plugins/install"
+    accessed: "2026-12-31"
+  - title: "Plugin security"
+    url: "https://code.claude.com/docs/en/plugins/security"
+    accessed: "2026-12-31"
+---
+
+## 언제 플러그인으로 만들까
+
+한 저장소에서만 쓰는 스킬이라면 `.claude/skills/`에 커밋하는 것으로 충분하다. 여러 저장소에서 같은 스킬과 훅, MCP 설정을 함께 쓰고 버전을 맞춰야 할 때 플러그인이 필요해진다.
+
+## 디렉터리 만들기
+
+```bash
+mkdir -p team-review/.claude-plugin team-review/skills/check-diff
+```
+
+```text
+team-review/
+├── .claude-plugin/
+│   └── plugin.json          # 이 폴더에는 매니페스트만 둔다
+├── skills/
+│   └── check-diff/
+│       └── SKILL.md
+├── agents/                  # 선택
+├── hooks/hooks.json         # 선택
+└── .mcp.json                # 선택
+```
+
+`skills/`나 `hooks/`를 `.claude-plugin/` 안에 넣는 실수가 잦다. 그러면 플러그인은 설치되지만 기능이 보이지 않는다.
+
+`team-review/.claude-plugin/plugin.json`에는 다음 내용을 넣는다. 필수 항목은 `name`뿐이다.
+
+```json
+{
+  "name": "team-review",
+  "version": "1.0.0",
+  "description": "팀의 변경 검토 절차",
+  "author": { "name": "Platform Team" }
+}
+```
+
+`version`을 적으면 그 값이 바뀔 때까지 사용자는 기존 버전에 머문다. 내용을 고치고 버전을 올리지 않으면 변경이 전달되지 않는다.
+
+`team-review/skills/check-diff/SKILL.md`를 만든다.
+
+```markdown
+---
+description: 현재 변경을 수정 없이 읽고 실패할 수 있는 상황을 보고합니다. 커밋 전에 사용합니다.
+disable-model-invocation: true
+---
+`git diff`로 변경을 읽습니다.
+문제마다 파일 위치, 실패하는 입력, 근거를 적습니다.
+확인하지 못한 부분은 따로 적고 코드는 수정하지 않습니다.
+```
+
+## 검증하고 불러오기
+
+```bash
+claude plugin validate ./team-review
+claude --plugin-dir ./team-review
+```
+
+첫 명령은 매니페스트의 문법과 필드를 검사한다. 두 번째 명령은 설치하지 않고 이번 세션에만 불러온다. 세션에서 `/team-review:check-diff`를 실행한다. 파일을 고친 뒤에는 `/reload-plugins`로 다시 읽는다. 처음부터 새로 만들 때는 `claude plugin init`으로 뼈대를 만들 수도 있다.
+
+## 마켓플레이스로 배포하기
+
+마켓플레이스는 `.claude-plugin/marketplace.json`이 있는 디렉터리나 Git 저장소다.
+
+```bash
+mkdir -p my-marketplace/.claude-plugin my-marketplace/plugins
+cp -r team-review my-marketplace/plugins/
+```
+
+```json
+{
+  "name": "acme-tools",
+  "owner": { "name": "Platform Team" },
+  "plugins": [
+    {
+      "name": "team-review",
+      "source": "./plugins/team-review",
+      "description": "팀의 변경 검토 절차"
+    }
+  ]
+}
+```
+
+`source`는 `.claude-plugin/` 폴더가 아니라 마켓플레이스 루트(`my-marketplace/`)를 기준으로 쓴다.
+
+```bash
+claude plugin validate ./my-marketplace
+claude plugin marketplace add ./my-marketplace
+claude plugin install team-review@acme-tools
+claude plugin list
+claude plugin details team-review
+```
+
+설치 이름은 디렉터리 이름이 아니라 `marketplace.json`의 `name`을 쓴 `플러그인@마켓플레이스`다. `details`의 구성 요소 목록에 스킬이 보이지 않으면 디렉터리 위치부터 확인한다.
+
+| 설치 범위 | 적용 대상 |
+| --- | --- |
+| `user` | 내 모든 프로젝트(기본값) |
+| `project` | 저장소를 함께 쓰는 팀 |
+| `local` | 이 저장소에서 나만 |
+
+## 배포자와 설치자의 책임
+
+플러그인의 훅, 모니터, 모드 확장, MCP·LSP 서버는 Bash 샌드박스 밖에서 사용자 권한으로 실행된다. `bin/` 디렉터리의 실행 파일은 `PATH`에 추가된다. 자동 업데이트가 켜져 있으면 설치할 때 검토한 코드가 나중에 바뀔 수 있다.
+
+- 배포자는 필요한 구성만 넣고, 훅이 읽고 보내는 데이터를 설명에 적는다.
+- 설치자는 `hooks/hooks.json`, `.mcp.json`, `bin/`을 먼저 읽는다.
+- 조직은 관리 설정의 `strictKnownMarketplaces`로 허용할 마켓플레이스를 정한다.
+
+## 실습과 검토 기준
+
+위 플러그인을 임시 디렉터리에 만들고 `claude plugin validate`가 통과하는지 확인하세요. 다음에는 `skills/`를 일부러 `.claude-plugin/` 안으로 옮겨 `--plugin-dir`로 불러오고 어떤 차이가 나는지 기록한 뒤 되돌립니다. 마지막으로 설명을 고치고 `version`을 올리지 않았을 때 기존 사용자에게 무엇이 전달되는지 설명하세요.
+
+import Quiz from '../../../components/learning/Quiz';
+
+<Quiz client:load section="07-infrastructure" />

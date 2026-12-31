@@ -10,7 +10,7 @@ estimated_minutes: 25
 references:
   - title: "skills"
     url: "https://code.claude.com/docs/en/skills"
-    accessed: "2026-12-26"
+    accessed: "2026-12-31"
   - title: "sub-agents"
     url: "https://code.claude.com/docs/en/sub-agents"
     accessed: "2026-12-26"
@@ -42,6 +42,19 @@ $ARGUMENTS 범위의 변경을 검토합니다.
 
 `/review-diff src/auth`로 호출한다. 프롬프트의 “수정 금지”는 강제 권한 설정과 다르므로 읽기 전용 도구 구성이 필요하면 서브에이전트 또는 권한 규칙과 함께 사용한다.
 
+## 저장 위치와 우선순위
+
+| 위치 | 경로 | 적용 범위 |
+| --- | --- | --- |
+| 조직 | 관리 설정 디렉터리의 `.claude/skills/` | 배포된 기기의 모든 사용자 |
+| 개인 | `~/.claude/skills/<이름>/SKILL.md` | 이 컴퓨터의 내 모든 프로젝트 |
+| 프로젝트 | `.claude/skills/<이름>/SKILL.md` | 저장소를 쓰는 팀 |
+| 플러그인 | `<플러그인>/skills/<이름>/SKILL.md` | 플러그인을 켠 곳 |
+
+이름이 같으면 조직, 개인, 프로젝트 순으로 우선한다. 팀의 `/deploy` 대신 예전에 만든 개인 `/deploy`가 실행될 수 있으므로 `/skills`에서 출처를 확인한다. `.claude/commands/`의 파일도 계속 동작하지만 같은 이름의 스킬이 있으면 스킬이 쓰인다.
+
+모든 스킬의 설명은 목록으로 컨텍스트에 들어가고 본문은 호출할 때 들어간다. `description`과 `when_to_use`를 합친 글은 1,536자에서 잘리므로 언제 쓰는지를 앞에 적는다. 쓰지 않는 스킬이 차지하는 크기는 `/skill-doctor`로 찾는다.
+
 ## 자주 쓰는 필드
 
 | 필드 | 역할 |
@@ -54,6 +67,7 @@ $ARGUMENTS 범위의 변경을 검토합니다.
 | context: fork | 포크된 하위 컨텍스트에서 실행 |
 | agent | fork에서 사용할 서브에이전트 |
 | paths | 자동 활성화의 파일 패턴 |
+| model·effort | 이 스킬을 실행하는 턴의 모델과 추론 노력 |
 | arguments | 명명된 위치 인수 |
 
 `allowed-tools`는 사용 가능한 도구의 배타적 목록이 아니라 승인 규칙이다. `context`에 임의 다중 행 셸 출력을 넣는 대신 `fork`의 의미를 사용한다. 정확한 제공 시점과 필드는 현재 공식 레퍼런스를 따른다.

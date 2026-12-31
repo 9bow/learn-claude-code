@@ -1,0 +1,119 @@
+---
+title: "조직 정책·데이터 보존·사용 관측"
+description: "관리 설정으로 조직 정책을 강제하고 데이터 보존과 사용량 수집 범위를 판단할 수 있다"
+sidebar:
+  order: 6
+learning_objectives:
+  - "관리 설정의 배포 경로와 우선순위를 설명할 수 있다"
+  - "요금제에 따른 학습 사용 여부와 보존 기간을 구분할 수 있다"
+  - "OpenTelemetry로 사용량을 수집하는 최소 설정을 작성할 수 있다"
+estimated_minutes: 30
+references:
+  - title: "Managed settings"
+    url: "https://code.claude.com/docs/en/managed-settings"
+    accessed: "2026-12-31"
+  - title: "Data usage"
+    url: "https://code.claude.com/docs/en/data-usage"
+    accessed: "2026-12-31"
+  - title: "Monitoring"
+    url: "https://code.claude.com/docs/en/monitoring-usage"
+    accessed: "2026-12-31"
+  - title: "Manage plugins for your organization"
+    url: "https://code.claude.com/docs/en/plugins/org"
+    accessed: "2026-12-31"
+---
+
+## 부탁이 아니라 강제로
+
+`CLAUDE.md`에 "운영 DB에 접속하지 말 것"이라고 쓰면 모델은 대체로 따르지만 보장은 없다. 관리 설정(managed settings)은 Claude Code 프로그램이 직접 적용하므로 사용자나 프로젝트 설정으로 완화할 수 없다. 팀 전체에 꼭 지켜야 하는 규칙은 이쪽에 둔다.
+
+## 배포 경로
+
+| 방식 | 위치 | 변경을 반영하는 시점 |
+| --- | --- | --- |
+| 서버 관리 설정 | claude.ai 관리 콘솔 등 | 시작할 때와 한 시간마다 |
+| MDM·OS 정책 | macOS 구성 프로필, Windows `HKLM` 레지스트리 | 시작할 때와 30분마다 |
+| 파일 | 아래 시스템 경로의 `managed-settings.json` | 시작할 때와 파일이 바뀔 때 |
+
+```text
+macOS      /Library/Application Support/ClaudeCode/managed-settings.json
+Linux·WSL  /etc/claude-code/managed-settings.json
+Windows    C:\Program Files\ClaudeCode\managed-settings.json
+```
+
+여러 경로에 정책이 있으면 기본값(`first-wins`)에서는 순위가 가장 높은 출처 하나만 쓰고 나머지는 건너뛴다. 서버 관리 설정이 있으면 노트북의 정책 파일은 적용되지 않을 수 있다는 뜻이다. 모든 관리자 출처를 합치려면 v2.1.242부터 제공하는 `managedSourcesBehavior`를 `"merge"`로 지정한다. 적용 결과는 `/status`의 Setting sources에서 확인한다.
+
+## 작은 정책 예시
+
+```json
+{
+  "permissions": {
+    "disableBypassPermissionsMode": "disable",
+    "deny": ["Read(./.env)", "Read(./.env.*)"],
+    "ask": ["Bash(git push *)"]
+  },
+  "allowManagedHooksOnly": true
+}
+```
+
+| 키 | 효과 |
+| --- | --- |
+| `permissions.disableBypassPermissionsMode` | 권한 확인을 건너뛰는 모드를 막는다 |
+| `permissions.disableAutoMode` | 자동 모드를 막는다 |
+| `allowManagedPermissionRulesOnly` | 관리 설정의 권한 규칙만 사용한다 |
+| `allowManagedHooksOnly` | 관리자가 배포한 훅만 실행한다 |
+| `strictKnownMarketplaces` | 플러그인을 받을 수 있는 마켓플레이스를 제한한다 |
+| `availableModels` | 선택할 수 있는 모델을 제한한다 |
+
+`allowManagedHooksOnly`를 켜면 팀이 저장소에서 쓰던 포맷팅 훅도 멈춘다. 한 팀에 먼저 적용하고 막히는 작업을 확인한 뒤 넓힌다. Anthropic이 호스팅하는 클라우드 세션은 노트북의 파일이나 MDM 정책을 읽지 않고 서버 관리 설정만 읽는다.
+
+## 데이터가 남는 곳
+
+| 계정 | 모델 학습 사용 | 서버 보존 기간 |
+| --- | --- | --- |
+| Free·Pro·Max·Ultra, 개선 허용 | 사용할 수 있음 | 5년 |
+| Free·Pro·Max·Ultra, 개선 거부 | 사용하지 않음 | 30일 |
+| Team·Enterprise·API | 기본적으로 사용하지 않음 | 표준 30일 |
+| 데이터 무보존(ZDR) | 사용하지 않음 | 자격을 갖춘 Enterprise 조직에 별도로 적용 |
+
+서버 정책과 별개로 노트북에도 기록이 남는다. 세션 기록은 `~/.claude/projects/`에 평문으로 저장되고 기본 30일 뒤에 정리된다. 기간은 `cleanupPeriodDays`로 바꾼다. `/feedback`으로 보낸 대화는 5년간 보관되므로 고객 데이터가 섞인 세션에서는 보내기 전에 포함 범위를 확인한다.
+
+| 환경 변수 | 끄는 것 |
+| --- | --- |
+| `DISABLE_TELEMETRY=1` | 사용 지표 전송 |
+| `CLAUDE_CODE_DISABLE_FEEDBACK_SURVEY=1` | 만족도 설문 |
+| `CLAUDE_CODE_DISABLE_NONESSENTIAL_TRAFFIC=1` | 필수가 아닌 통신 전체 |
+
+이 변수들은 모델에 보내는 프롬프트와 코드를 막지 않는다. 모델 요청은 동작에 필요한 통신이다.
+
+## OpenTelemetry로 사용량 모으기
+
+조직 자체 수집기로 지표와 이벤트를 보낼 수 있다. 먼저 콘솔로 출력해 값이 나오는지 본다.
+
+```bash
+export CLAUDE_CODE_ENABLE_TELEMETRY=1
+export OTEL_METRICS_EXPORTER=console
+export OTEL_METRIC_EXPORT_INTERVAL=10000
+claude
+```
+
+확인되면 수집기 주소로 바꾼다.
+
+```bash
+export OTEL_METRICS_EXPORTER=otlp
+export OTEL_LOGS_EXPORTER=otlp
+export OTEL_EXPORTER_OTLP_PROTOCOL=grpc
+export OTEL_EXPORTER_OTLP_ENDPOINT=http://collector.example.com:4317
+```
+
+지표는 기본 60초마다, 로그는 5초마다 내보낸다. `claude_code.session.count`가 수집기에 도착하면 연결된 것이다. 이 변수들은 저장소의 `.claude/settings.json`에 넣어도 무시되므로 셸이나 관리 설정의 `env`로 배포한다. 저장소를 여는 것만으로 사용 기록이 다른 서버로 흘러가지 않게 하는 제약이다.
+
+수집을 시작하기 전에 누가 개인별 사용량을 보는지, 얼마나 보관하는지 팀에 알린다.
+
+## 실습과 검토 기준
+
+임시 디렉터리에 위 정책 JSON을 저장하고 `python3 -m json.tool`로 문법을 확인하세요. 각 키가 막는 작업과 부작용을 한 줄씩 적습니다. 실제 시스템 경로에 배포하는 일은 관리자 승인을 받은 테스트 기기에서만 합니다. 마지막으로 자신의 계정이 데이터 표의 어느 행에 해당하는지 확인하세요.
+
+import Quiz from '../../../components/learning/Quiz';
+
+<Quiz client:load section="04-permissions-security" />

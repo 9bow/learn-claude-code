@@ -1,0 +1,164 @@
+---
+title: "GitHub Actions와 GitLab CI/CD"
+description: "공식 GitHub Action으로 멘션 응답과 자동 검토 워크플로를 최소 권한으로 구성할 수 있다"
+sidebar:
+  order: 5
+learning_objectives:
+  - "대화형 모드와 자동화 모드를 구분해 워크플로를 작성할 수 있다"
+  - "작업에 필요한 GitHub 권한과 인증 방식을 고를 수 있다"
+  - "포크 PR·봇·예약 실행의 제한을 고려할 수 있다"
+estimated_minutes: 30
+references:
+  - title: "GitHub Actions"
+    url: "https://code.claude.com/docs/en/github-actions"
+    accessed: "2026-12-31"
+  - title: "GitLab CI/CD"
+    url: "https://code.claude.com/docs/en/gitlab-ci-cd"
+    accessed: "2026-12-31"
+  - title: "Run Claude Code programmatically"
+    url: "https://code.claude.com/docs/en/headless"
+    accessed: "2026-12-31"
+---
+
+## 두 가지 동작 방식
+
+`anthropics/claude-code-action@v1`은 `prompt` 입력이 있는지에 따라 동작이 달라진다.
+
+| 모드 | 조건 | 동작 |
+| --- | --- | --- |
+| 대화형 | `prompt`가 없음 | 이슈나 PR 댓글의 `@claude` 멘션에 답한다 |
+| 자동화 | `prompt`가 있음 | 이벤트가 발생할 때마다 지정한 작업을 실행한다 |
+
+## 처음 설정하기
+
+저장소 관리자라면 세션에서 `/install-github-app`을 실행하는 방법이 가장 빠르다. github.com 저장소에서만 동작한다. 직접 설정할 때는 다음 순서를 따른다.
+
+1. 저장소에 [Claude GitHub 앱](https://github.com/apps/claude)을 설치한다.
+2. 저장소 비밀에 `ANTHROPIC_API_KEY`를 추가한다. 개인 구독으로 실행하려면 `claude setup-token`으로 만든 토큰을 `CLAUDE_CODE_OAUTH_TOKEN`에 넣는다.
+3. `.github/workflows/claude.yml`을 만든다.
+
+조직에서 함께 쓰는 워크플로는 개인 구독 토큰 대신 Console의 API 키나 클라우드 제공자 인증을 사용한다. 사람이 팀을 떠나도 자동화가 멈추지 않고 비용도 따로 볼 수 있다.
+
+## 멘션에 답하는 워크플로
+
+```yaml
+name: Claude Code
+on:
+  issue_comment:
+    types: [created]
+  pull_request_review_comment:
+    types: [created]
+jobs:
+  claude:
+    if: contains(github.event.comment.body, '@claude')
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    permissions:
+      contents: write
+      pull-requests: write
+      issues: write
+      id-token: write
+      actions: read
+    steps:
+      - uses: actions/checkout@v6
+        with:
+          fetch-depth: 1
+      - uses: anthropics/claude-code-action@v1
+        with:
+          anthropic_api_key: ${{ secrets.ANTHROPIC_API_KEY }}
+          claude_args: "--max-turns 10"
+```
+
+| 권한 | 필요한 이유 |
+| --- | --- |
+| `contents: write` | 브랜치에 커밋한다 |
+| `pull-requests: write`, `issues: write` | 댓글과 PR을 쓴다 |
+| `id-token: write` | 기본 GitHub 앱 인증에 필요하다 |
+| `actions: read` | CI 결과를 읽는다 |
+
+`if` 조건은 멘션이 없는 댓글에 러너가 켜지지 않게 한다. `timeout-minutes`와 `--max-turns`는 끝나지 않는 실행의 비용을 제한한다.
+
+## 읽기 전용 검토 워크플로
+
+PR을 검토만 한다면 쓰기 권한이 필요하지 않다. `display_report`를 켜면 결과가 실행 요약에 남는다. 실행을 볼 수 있는 사람은 모두 읽을 수 있으므로 공개 저장소에서는 내용에 주의한다.
+
+```yaml
+name: PR Risk Check
+on:
+  pull_request:
+    types: [opened, synchronize]
+jobs:
+  review:
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    permissions:
+      contents: read
+      pull-requests: read
+      id-token: write
+    steps:
+      - uses: actions/checkout@v6
+        with:
+          fetch-depth: 0
+      - uses: anthropics/claude-code-action@v1
+        with:
+          anthropic_api_key: ${{ secrets.ANTHROPIC_API_KEY }}
+          prompt: |
+            origin/${{ github.base_ref }} 이후의 변경을 읽고
+            실패하는 입력이 있는 문제만 보고해 주세요. 파일은 수정하지 마세요.
+          claude_args: '--max-turns 8 --allowedTools "Read,Bash(git diff *),Bash(git log *)"'
+          display_report: "true"
+```
+
+PR의 각 줄에 댓글을 달고 싶다면 공식 `code-review` 플러그인을 쓰는 예제가 문서에 있다. `claude_args`에는 CLI 플래그를 그대로 쓴다.
+
+## 보안에서 자주 놓치는 것
+
+- **누가 실행할 수 있는가.** 기본값은 저장소에 쓰기 권한이 있는 사람만 허용한다. `allowed_non_write_users`나 `allowed_bots`로 넓히면 외부인이 비용과 권한을 사용할 수 있다.
+- **입력도 신뢰할 수 없다.** 이슈 본문, 댓글, PR의 코드에 "비밀을 출력하라" 같은 지시가 섞일 수 있다. 도구 목록과 토큰 권한을 좁힌다.
+- **포크 PR에는 비밀이 전달되지 않는다.** 그래서 실패하는 것이 정상이다. `pull_request_target`으로 바꾼 뒤 포크의 코드를 체크아웃해 실행하면 비밀이 노출될 수 있으므로 피한다.
+- **후속 CI가 돌지 않을 수 있다.** 기본 `GITHUB_TOKEN`으로 push한 커밋은 다른 워크플로를 시작하지 않는다.
+
+## 예약 실행
+
+`schedule` 이벤트에 `prompt`를 넣으면 정기 보고서를 만들 수 있다. GitHub는 기본 브랜치의 워크플로만 예약 실행하고, 공개 저장소에서 60일 동안 활동이 없으면 예약을 끈다. 노트북이 꺼져도 실행되어야 하지만 CI가 필요하지 않다면 08장의 클라우드 예약 작업과 비교한다.
+
+## 베타에서 옮기기
+
+| `@beta` | `@v1` |
+| --- | --- |
+| `mode` | 삭제한다. 자동으로 판단한다 |
+| `direct_prompt` | `prompt` |
+| `max_turns`, `model` | `claude_args`의 `--max-turns`, `--model` |
+| `custom_instructions` | `claude_args`의 `--append-system-prompt` |
+
+## GitLab에서 실행하기
+
+GitLab CI/CD 통합은 베타이며 GitLab이 관리한다. 전용 액션 대신 작업 안에서 CLI를 설치해 실행한다.
+
+```yaml
+stages: [ai]
+
+claude-review:
+  stage: ai
+  image: node:24-alpine3.21
+  timeout: 15m
+  rules:
+    - if: '$CI_PIPELINE_SOURCE == "merge_request_event"'
+      when: manual
+  before_script:
+    - apk add --no-cache git curl bash
+    - curl -fsSL https://claude.ai/install.sh | bash
+    - export PATH="$HOME/.local/bin:$PATH"
+  script:
+    - >
+      claude -p "이 저장소의 최근 변경에서 위험한 부분을 요약해 주세요."
+      --permission-mode dontAsk
+      --allowedTools "Read" "Bash(git diff *)" "Bash(git log *)"
+      --max-turns 8
+```
+
+`ANTHROPIC_API_KEY`는 GitLab의 CI/CD 변수에 마스킹해 저장한다. 저장소를 바꾸는 작업을 맡길 때만 `acceptEdits`와 쓰기 토큰을 추가한다.
+
+## 실습과 검토 기준
+
+연습용 저장소에 읽기 전용 검토 워크플로를 추가하고 작은 PR을 여세요. 실행 요약의 보고서가 실제 변경과 맞는지 확인합니다. 그다음 `permissions`에서 줄일 수 있는 항목이 있는지 찾고, 포크에서 연 PR이 왜 실패하는지 비밀 전달 규칙으로 설명하세요.

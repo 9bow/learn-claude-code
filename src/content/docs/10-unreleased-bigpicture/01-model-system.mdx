@@ -10,10 +10,10 @@ estimated_minutes: 25
 references:
   - title: "model-config"
     url: "https://code.claude.com/docs/en/model-config"
-    accessed: "2026-12-26"
+    accessed: "2026-12-31"
   - title: "fast-mode"
     url: "https://code.claude.com/docs/en/fast-mode"
-    accessed: "2026-12-26"
+    accessed: "2026-12-31"
   - title: "cli-reference"
     url: "https://code.claude.com/docs/en/cli-reference"
     accessed: "2026-12-26"
@@ -26,7 +26,7 @@ references:
 
 모델을 고를 때 `opus`, `sonnet`, `haiku`, `fable`, `best`, `opusplan` 같은 별칭이나 전체 모델 ID를 쓸 수 있다. `best`는 `opus`와 같은 모델을 가리킨다.
 
-2026년 12월 26일 공식 모델 설정표에서 Anthropic API의 `opus`는 Opus 5.6, `sonnet`은 Sonnet 5.6, `haiku`는 Haiku 5.5를 가리킨다. Opus 5.6과 Sonnet 5.6을 사용하려면 Claude Code v2.1.354 이상이 필요하다. `claude --version`으로 설치 버전을 먼저 확인한다. 같은 표에서 Claude Platform on AWS의 `haiku`는 Haiku 4.5다. 비교 실험을 재현하려면 별칭과 함께 제공자와 실제 모델을 기록한다.
+2026년 12월 31일 공식 모델 설정표에서 Anthropic API의 `opus`는 Opus 5.6, `sonnet`은 Sonnet 5.6, `haiku`는 Haiku 5.5를 가리킨다. Opus 5.6과 Sonnet 5.6을 사용하려면 Claude Code v2.1.354 이상이 필요하다. `claude --version`으로 설치 버전을 먼저 확인한다. 같은 표에서 Claude Platform on AWS의 `haiku`는 Haiku 4.5다. 비교 실험을 재현하려면 별칭과 함께 제공자와 실제 모델을 기록한다.
 
 ```bash
 claude --model sonnet
@@ -49,7 +49,18 @@ claude --model opus
 
 빠른 모드(Fast mode)는 지원 모델에서 같은 품질을 유지하면서 토큰당 비용을 더 지불해 응답 지연을 줄이는 설정이다. Anthropic API에서는 Fable 5.2와 Opus 5.5가 지원되며 Opus 5는 연구 미리보기다. 같은 API에서 Opus 5.6에는 일반 제공되지 않는다. 예를 들어 `/fast`가 켜진 상태에서 직접 Opus 5.6을 선택하면 표시가 켜져 있어도 표준 속도로 응답한다. 별칭으로 모델을 바꾼 뒤에는 `/fast` 지원 여부와 과금 조건을 다시 확인한다.
 
-추론 노력(effort)은 문제에 얼마나 추론 자원을 쓸지 조절하는 별도 설정이다. 제공되는 low·medium·high 등의 값은 모델별로 다르므로 모든 모델에서 같은 값이 된다고 가정하지 않는다.
+추론 노력(effort)은 문제에 얼마나 추론 자원을 쓸지 조절하는 별도 설정이다. 쓸 수 있는 값과 기본값이 모델마다 다르다.
+
+| 모델 | 선택할 수 있는 값 | 기본값 |
+| --- | --- | --- |
+| Fable 5.2, Opus 5.5 이상, Sonnet 5.5 이상, Haiku 5.5 | low, medium, high, xhigh, max | medium |
+| Opus 4.7 | low, medium, high, xhigh, max | xhigh |
+| Opus 4.8·5, Sonnet 5, Fable 5·5.1 | low, medium, high, xhigh, max | high |
+| Opus 4.6, Sonnet 4.6 | low, medium, high, max | high |
+
+`/effort high`처럼 입력하면 그 모델의 기본값으로 저장된다. 선택기에서 `s`를 누르면 이번 세션에만 적용된다. `max`는 환경 변수 `CLAUDE_CODE_EFFORT_LEVEL`로 지정하지 않는 한 항상 이번 세션에만 적용된다. 지원하지 않는 값을 고르면 그보다 낮은 값 중 가장 높은 것으로 실행된다.
+
+`/model`도 고른 모델을 새 세션의 기본값으로 저장한다. 한 번만 바꿔 보려면 선택기에서 `s`를 누르거나 `claude --model`로 시작한다.
 
 ## 공개 예산과 관측
 
