@@ -38,6 +38,7 @@ export default defineConfig({
       social: [
         { icon: 'github', label: 'GitHub', href: 'https://github.com/9bow/learn-claude-code' },
       ],
+      components: { MarkdownContent: './src/components/MarkdownContent.astro' },
       customCss: ['./src/styles/global.css', './src/styles/custom.css'],
     }),
     react(),
