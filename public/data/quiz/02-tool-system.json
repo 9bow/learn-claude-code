@@ -6,48 +6,48 @@
       "id": "q1",
       "question": "도구 가용 목록은 어디서 확인해야 하는가?",
       "options": [
-        "현재 공식 도구 레퍼런스와 세션",
         "고정 카테고리 수",
         "내부 Tool 클래스",
-        "과거 스크린샷만"
+        "과거 스크린샷만",
+        "현재 공식 도구 레퍼런스와 세션"
       ],
-      "answer": 0,
+      "answer": 3,
       "explanation": "플랫폼·모델·모드에 따라 가용 도구가 달라집니다."
     },
     {
       "id": "q2",
       "question": "Read 도구와 Edit 도구의 주요 차이점은 무엇인가요?",
       "options": [
-        "Read는 바이너리 파일만, Edit는 텍스트 파일만 처리한다",
         "Read는 파일 내용을 읽기만 하고, Edit는 기존 파일의 내용을 수정한다",
+        "Read는 바이너리 파일만, Edit는 텍스트 파일만 처리한다",
         "Read는 로컬 파일만, Edit는 원격 파일만 다룬다",
         "두 도구는 완전히 동일한 기능을 한다"
       ],
-      "answer": 1,
+      "answer": 0,
       "explanation": "Read 도구는 파일 내용을 읽어서 반환하고, Edit 도구는 old_string을 new_string으로 교체하는 정밀 수정을 수행합니다. Write 도구는 파일 전체를 새로 씁니다."
     },
     {
       "id": "q3",
       "question": "셸 보안의 한계로 맞는 것은?",
       "options": [
-        "문자열 허용 규칙만으로 스크립트의 모든 부작용을 제한하지 못한다",
         "권한 우회가 OS 격리",
         "rm은 모든 환경에서 영구 차단",
+        "문자열 허용 규칙만으로 스크립트의 모든 부작용을 제한하지 못한다",
         "프롬프트만으로 강제 격리"
       ],
-      "answer": 0,
+      "answer": 2,
       "explanation": "권한 정책과 파일·네트워크 격리를 함께 설계합니다."
     },
     {
       "id": "q4",
       "question": "현재 macOS에서 파일 검색을 설계할 때 맞는 것은?",
       "options": [
-        "Glob·Grep 가용 여부를 확인하고 Bash 검색도 검토한다",
         "Glob가 항상 기본 제공",
+        "Glob·Grep 가용 여부를 확인하고 Bash 검색도 검토한다",
         "검색은 파일 수정",
         "검색 결과는 늘 전체 파일"
       ],
-      "answer": 0,
+      "answer": 1,
       "explanation": "현재 도구 목록은 플랫폼별로 다를 수 있습니다."
     },
     {
@@ -66,12 +66,12 @@
       "id": "q6",
       "question": "실행 전에 적용되는 공개 제어는?",
       "options": [
-        "권한 모드·규칙·훅",
         "checkPermissions 함수 직접 호출",
         "도구 설명만",
+        "권한 모드·규칙·훅",
         "UI 테마"
       ],
-      "answer": 0,
+      "answer": 2,
       "explanation": "공개 정책을 사용하며 내부 함수 이름을 계약으로 삼지 않습니다."
     },
     {
@@ -91,60 +91,72 @@
       "question": "MCP 도구의 이름 형식은 어떻게 되나요?",
       "options": [
         "도구명__서버명",
-        "mcp__서버명__도구명",
         "서버명:도구명",
+        "mcp__서버명__도구명",
         "mcp.서버명.도구명"
       ],
-      "answer": 1,
+      "answer": 2,
       "explanation": "MCP 도구는 mcp__서버명__도구명 형식으로 이름이 지정됩니다. 예를 들어 'filesystem' 서버의 'read_file' 도구는 mcp__filesystem__read_file이 됩니다."
     },
     {
       "id": "q9",
       "question": "NotebookEdit 도구는 어떤 파일 형식을 처리하나요?",
       "options": [
-        "마크다운(.md) 파일",
         "Jupyter Notebook(.ipynb) 파일",
+        "마크다운(.md) 파일",
         "텍스트(.txt) 파일",
         "HTML 파일"
       ],
-      "answer": 1,
+      "answer": 0,
       "explanation": "NotebookEdit 도구는 Jupyter Notebook(.ipynb) 파일의 셀을 추가, 수정, 삭제하는 특화 도구입니다."
     },
     {
       "id": "q10",
       "question": "작업 목록을 관찰할 때 적절한 판단은?",
       "options": [
-        "모델·버전별 가용 도구를 확인한다",
         "TodoWrite가 모든 모델의 고정 도구",
         "목록 완료가 테스트 통과",
-        "목록이 파일 복구"
+        "목록이 파일 복구",
+        "모델·버전별 가용 도구를 확인한다"
       ],
-      "answer": 0,
+      "answer": 3,
       "explanation": "Task 계열과 TodoWrite 등은 현재 레퍼런스에서 확인합니다."
     },
     {
       "id": "q11",
       "question": "WebFetch 도구와 WebSearch 도구의 차이점은 무엇인가요?",
       "options": [
-        "WebFetch는 특정 URL의 내용을 가져오고, WebSearch는 검색 쿼리로 웹을 검색한다",
         "WebFetch는 이미지만, WebSearch는 텍스트만 처리한다",
+        "WebFetch는 특정 URL의 내용을 가져오고, WebSearch는 검색 쿼리로 웹을 검색한다",
         "두 도구는 동일한 기능을 한다",
         "WebFetch는 POST 요청만, WebSearch는 GET 요청만 한다"
       ],
-      "answer": 0,
+      "answer": 1,
       "explanation": "WebFetch는 지정된 URL의 웹 페이지 내용을 직접 가져오는 도구이고, WebSearch는 검색 엔진을 통해 쿼리에 맞는 웹 결과를 검색합니다."
     },
     {
       "id": "q12",
       "question": "검색 결과를 근거로 사용할 때 필요한 후속 작업은?",
       "options": [
-        "주변 함수와 호출부를 읽어 의미를 확인한다",
         "한 줄 일치만으로 수정",
+        "주변 함수와 호출부를 읽어 의미를 확인한다",
         "결과 없음은 기능 없음",
         "항상 전체 저장소 재작성"
       ],
-      "answer": 0,
+      "answer": 1,
       "explanation": "검색은 후보 위치를 찾으며 동작 판단에는 맥락이 필요합니다."
+    },
+    {
+      "id": "q13",
+      "question": "Claude가 실행한 테스트의 실패 출력이 10,000자를 훨씬 넘을 때 주의할 점은?",
+      "options": [
+        "실패 출력은 항상 전체가 전달되므로 할 일이 없다",
+        "명령이 자동으로 다시 실행될 때까지 기다린다",
+        "출력이 길면 종료 코드도 0으로 바뀐다",
+        "가운데 부분이 빠질 수 있으므로 출력을 파일로 저장하고 필요한 줄을 읽는다"
+      ],
+      "answer": 3,
+      "explanation": "실패한 명령의 출력은 한도를 넘으면 앞과 뒤만 남고 파일 경로도 주어지지 않습니다. 원인이 중간에 있으면 Claude가 보지 못합니다."
     }
   ]
 }

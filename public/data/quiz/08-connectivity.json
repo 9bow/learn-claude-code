@@ -6,12 +6,12 @@
       "id": "q1",
       "question": "MCP(Model Context Protocol)의 주요 목적은?",
       "options": [
-        "Claude 모델의 성능을 향상시킨다",
         "외부 도구와 데이터 소스를 표준화된 방식으로 AI에 연결한다",
+        "Claude 모델의 성능을 향상시킨다",
         "네트워크 보안을 강화한다",
         "API 비용을 절감한다"
       ],
-      "answer": 1,
+      "answer": 0,
       "explanation": "MCP는 파일 시스템, 데이터베이스, 외부 API 등 다양한 도구와 데이터 소스를 표준화된 프로토콜로 AI 모델에 연결하는 개방형 표준입니다."
     },
     {
@@ -19,11 +19,11 @@
       "question": "Claude Code에서 원격 MCP 서버에 새로 연결할 때 우선 권장되는 전송은?",
       "options": [
         "stdio",
-        "Streamable HTTP(`http`)",
         "폐기 예정 SSE",
+        "Streamable HTTP(`http`)",
         "임의의 TCP 소켓"
       ],
-      "answer": 1,
+      "answer": 2,
       "explanation": "원격 MCP 서버에는 HTTP가 권장됩니다. stdio는 로컬 프로세스에 적합하고 SSE는 폐기 예정이며, WebSocket은 서버가 세션으로 이벤트를 밀어 넣는 특수한 경우에 사용합니다."
     },
     {
@@ -32,22 +32,22 @@
       "options": [
         "project",
         "user",
-        "local",
-        "global"
+        "global",
+        "local"
       ],
-      "answer": 3,
+      "answer": 2,
       "explanation": "MCP 서버 스코프는 project(프로젝트 공유), user(사용자 전체), local(로컬 전용)의 3가지입니다. 'global'은 MCP 스코프 옵션이 아닙니다."
     },
     {
       "id": "q4",
       "question": "MCP에서 OAuth 인증의 역할은?",
       "options": [
-        "Claude Code 자체 인증",
         "원격 MCP 서버에 안전하게 인증하기 위한 OAuth 2.0 흐름을 지원",
+        "Claude Code 자체 인증",
         "파일 시스템 접근 권한 부여",
         "API 키 생성"
       ],
-      "answer": 1,
+      "answer": 0,
       "explanation": "MCP는 원격 HTTP 서버에 연결할 때 OAuth 2.0 인증 흐름을 지원하여 안전하게 외부 서비스에 인증하고 토큰을 관리합니다."
     },
     {
@@ -67,11 +67,11 @@
       "question": "Claude Code의 `git push` 실행에 대한 가장 정확한 설명은?",
       "options": [
         "어떤 모드에서도 절대 실행할 수 없다",
-        "쓰기 영향이 있는 Bash 명령이므로 현재 권한 모드와 allow/ask/deny 규칙에 따라 승인 또는 차단된다",
         "항상 승인 없이 실행된다",
+        "쓰기 영향이 있는 Bash 명령이므로 현재 권한 모드와 allow/ask/deny 규칙에 따라 승인 또는 차단된다",
         "Git 명령은 권한 시스템의 적용을 받지 않는다"
       ],
-      "answer": 1,
+      "answer": 2,
       "explanation": "`git push`는 원격 상태를 바꾸는 Bash 명령입니다. Claude Code가 실행할 수는 있지만 권한 모드와 명시적 규칙이 적용되며, 일반적인 기본 모드에서는 승인 프롬프트가 필요합니다."
     },
     {
@@ -90,36 +90,36 @@
       "id": "q8",
       "question": "Remote Control 사용에 필요한 것은?",
       "options": [
-        "지원 구독 로그인과 실행 중인 로컬 세션",
         "API 키만",
         "컴퓨터가 꺼져도 자동 실행",
-        "비공개 Bridge API"
+        "비공개 Bridge API",
+        "지원 구독 로그인과 실행 중인 로컬 세션"
       ],
-      "answer": 0,
+      "answer": 3,
       "explanation": "현재 공식 원격 제어 문서의 계정·프로세스 요건을 따릅니다."
     },
     {
       "id": "q9",
       "question": "Remote Control의 도구 실행 위치는?",
       "options": [
-        "로컬 컴퓨터",
         "항상 새 클라우드 VM",
+        "로컬 컴퓨터",
         "휴대폰 파일 시스템",
         "브라우저 캐시"
       ],
-      "answer": 0,
+      "answer": 1,
       "explanation": "다른 기기에서 제어해도 작업은 로컬 세션에서 수행됩니다."
     },
     {
       "id": "q10",
       "question": "노트북을 닫은 뒤에도 반복 실행해야 할 때 적절한 선택은?",
       "options": [
-        "클라우드 예약 작업 또는 CI",
         "실행 중 세션의 /loop만",
         "Remote Control만",
-        "테마 변경"
+        "테마 변경",
+        "클라우드 예약 작업 또는 CI"
       ],
-      "answer": 0,
+      "answer": 3,
       "explanation": "/loop는 실행 중 로컬 프로세스가 필요하고 클라우드 예약 작업은 별도 실행 환경을 사용합니다."
     },
     {
@@ -127,11 +127,11 @@
       "question": "v2.1.330 이전에 만든 세션 반복 작업을 업데이트 후 재개하면 만료 기준은?",
       "options": [
         "업데이트일부터 30일",
-        "생성일부터 7일",
         "만료 없음",
-        "마지막 실행 후 30일"
+        "마지막 실행 후 30일",
+        "생성일부터 7일"
       ],
-      "answer": 1,
+      "answer": 3,
       "explanation": "기존 작업의 7일 제한은 유지됩니다. v2.1.330부터 새로 만드는 반복 작업은 30일입니다."
     },
     {
@@ -145,6 +145,54 @@
       ],
       "answer": 2,
       "explanation": "복원 가능한 세션 반복 작업도 놓친 실행을 소급해서 처리하지 않습니다."
+    },
+    {
+      "id": "q13",
+      "question": "원격 MCP 서버의 headers에 Bearer ${ANTHROPIC_API_KEY}를 적으면 서버가 받는 값은?",
+      "options": [
+        "키가 빠진 빈 자격 증명",
+        "실제 API 키",
+        "암호화된 API 키",
+        "다른 변수의 값"
+      ],
+      "answer": 0,
+      "explanation": "Claude Code가 자격 증명으로 분류한 변수는 원격 서버의 url과 headers에서 빈 값으로 읽힙니다. 서버용 토큰은 별도 이름의 변수로 전달합니다."
+    },
+    {
+      "id": "q14",
+      "question": "인자 없는 /code-review에서 빠지는 변경은?",
+      "options": [
+        "현재 브랜치의 새 커밋",
+        "추적 중인 파일의 미커밋 변경",
+        "스테이징한 새 파일",
+        "아직 git add하지 않은 새 파일"
+      ],
+      "answer": 3,
+      "explanation": "기본 대상은 브랜치의 커밋과 추적 중인 파일의 미커밋 변경입니다. 새 파일은 스테이징한 뒤 검토합니다."
+    },
+    {
+      "id": "q15",
+      "question": "로컬에서는 되는 스킬이 클라우드 세션에서 보이지 않습니다. 가장 먼저 확인할 것은?",
+      "options": [
+        "노트북의 화면 해상도",
+        "스킬이 ~/.claude/에만 있고 저장소에 커밋되지 않았는지",
+        "로컬 터미널의 테마",
+        "로컬 브라우저의 캐시"
+      ],
+      "answer": 1,
+      "explanation": "클라우드 세션은 저장소를 새로 복제하므로 노트북의 ~/.claude/ 설정과 커밋하지 않은 파일을 사용하지 않습니다."
+    },
+    {
+      "id": "q16",
+      "question": "클라우드 세션에서 외부 API 키를 다루는 알맞은 방법은?",
+      "options": [
+        "권한이 좁은 키를 네트워크 비밀로 저장하고 사용할 호스트를 지정한다",
+        "저장소에 .env를 커밋한다",
+        "프롬프트에 키를 붙여 넣는다",
+        "설정 스크립트에 echo로 출력한다"
+      ],
+      "answer": 0,
+      "explanation": "네트워크 비밀은 가상 머신 밖에 보관되고 지정한 호스트로 가는 요청에만 붙습니다. 환경 변수는 세션의 명령이 읽을 수 있습니다."
     }
   ]
 }

@@ -11,22 +11,22 @@ Claude Code의 공개 문서와 CLI를 기준으로 도구 시스템, 에이전�
 ## 구성
 
 - 10개 섹션
-- 50개 학습 챕터 + 홈 문서 1개
-- 섹션별 복습 퀴즈 10개, 총 120문항
+- 59개 학습 챕터 + 홈 문서 1개
+- 섹션별 복습 퀴즈 10개, 총 144문항
 - Astro 7 + Starlight + React 기반
 
 ## 커리큘럼
 
 1. 핵심 아키텍처: 공개 기능 경계, 설치·시작, 에이전트 루프, 스트리밍·예산, 대화·파일 상태
 2. 도구 시스템: tool architecture, file tools, bash, search, web, extension
-3. 에이전트 지능: subagent, multi-agent, 작업 조율, worktree isolation, prompts
-4. 권한과 보안: permission architecture, rules, bash security, sandbox safety
+3. 에이전트 지능: subagent, multi-agent, 작업 조율, worktree isolation, prompts, 백그라운드 세션·동적 워크플로
+4. 권한과 보안: permission architecture, rules, bash security, sandbox safety, 자동 모드 설정, 조직 정책·데이터 보존
 5. 메모리와 컨텍스트: `CLAUDE.md`, context assembly, compaction, 파일 가져오기·규칙, auto memory
 6. 인터페이스와 UI: 터미널 UI, interactive modes, commands, notifications, theme/keybindings
-7. 인프라스트럭처: config, hooks, skills, sessions, plugins, error handling
-8. 연결성과 확장: MCP overview/config, OAuth, Git integration, 원격 제어·세션 예약·클라우드 예약 작업
-9. SDK와 프로그래매틱 사용: SDK 아키텍처, 승인과 세션 제어, TypeScript API, IDE/CI/CD
-10. 공개 기능과 전체 조망: 모델 선택, agent teams, Plan mode, 공식 진입점, 운영 원칙
+7. 인프라스트럭처: config, hooks, skills, sessions, plugins, error handling, 플러그인 제작·배포
+8. 연결성과 확장: MCP overview/config, OAuth, Git integration, 원격 제어·세션 예약·클라우드 예약 작업, 코드 리뷰, 클라우드 세션
+9. SDK와 프로그래매틱 사용: SDK 아키텍처, 승인과 세션 제어, TypeScript API, IDE/CI/CD, GitHub Actions·GitLab CI/CD, Python SDK·구조화된 출력
+10. 공개 기능과 전체 조망: 모델 선택, agent teams, Plan mode, 공식 진입점, 비용·프롬프트 캐싱, 운영 원칙
 
 ## 로컬 개발
 
@@ -61,6 +61,6 @@ pnpm build
 
 ## 최신성 점검
 
-2026년 12월 26일에 계획 모드에서 허용되는 명령과 세션 예약이 지연되는 조건을 보완했습니다. 모델 비교 실습에서는 같은 과제에 소요된 시간과 비용, 검증 결과를 함께 기록합니다.
+2026년 12월 31일에 공식 문서의 목차와 비교해 빠져 있던 주제 9개 장을 추가하고, 훅·권한 규칙·샌드박스·MCP·명령 설명을 보완했습니다. 각 장의 참고 자료가 본문 아래에 표시되도록 했습니다.
 
 [2026년 10월 5일 검토 기록](docs/content-audit-2026-10-05.md)에는 당시 공식 문서와 terms.kr 용어집을 기준으로 50개 챕터와 퀴즈 10개를 대조한 근거와 검증 결과가 있습니다.
